@@ -249,3 +249,14 @@ def test_old_project_names_still_work(tmp_path: Any) -> None:
     assert s.db_path == home / "sottova.sqlite3"
     assert (home / "sottova.sqlite3").exists() and (home / "sottova.sqlite3-wal").exists()
     assert not (home / "meetpilot.sqlite3").exists()
+
+
+def test_api_delete_meetings(services: Services) -> None:
+    c = TestClient(create_app(services))
+    a = services.db.create_meeting("A", "reuniao", "geral", "pt")
+    services.db.create_meeting("B", "reuniao", "geral", "pt")
+    services.db.add_segment(a, "Eles", "oi", 0, 100)
+    assert c.delete(f"/reunioes/{a}", headers=H).status_code == 200
+    assert [r["title"] for r in c.get("/reunioes", headers=H).json()] == ["B"]
+    assert c.delete("/reunioes", headers=H).json()["apagadas"] == 1
+    assert c.get("/reunioes", headers=H).json() == []

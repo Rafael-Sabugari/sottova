@@ -155,6 +155,10 @@ def create_app(services: Services) -> FastAPI:
             "respostas": services.db.answers(meeting_id),
         }
 
+    @app.delete("/reunioes", dependencies=[Depends(auth)])
+    async def delete_all_meetings() -> dict[str, Any]:
+        return {"ok": True, "apagadas": services.db.delete_all_meetings()}
+
     @app.delete("/reunioes/{meeting_id}", dependencies=[Depends(auth)])
     async def delete_meeting(meeting_id: str) -> dict[str, Any]:
         services.db.delete_meeting(meeting_id)

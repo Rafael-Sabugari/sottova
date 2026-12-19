@@ -7,7 +7,6 @@ import {
   MessageSquare,
   Mic,
   Settings2,
-  Trash2,
   UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,6 +29,7 @@ import { isTauri, native } from "../lib/native";
 import { api } from "../lib/server";
 import type { MeetingConfig, Mode } from "../lib/types";
 import { Assistant } from "./Assistant";
+import { ConfirmDelete } from "./ConfirmDelete";
 import { type Feedback, FeedbackView } from "./FeedbackView";
 import { MeetingChat } from "./MeetingChat";
 import { Markdown } from "./Markdown";
@@ -388,6 +388,18 @@ function History() {
   if (open) {
     return (
       <Page title={open.title}>
+        <ConfirmDelete
+          text="Apagar esta reunião"
+          label={`Apagar ${open.title}`}
+          onConfirm={() =>
+            api(`/reunioes/${open.id}`, { method: "DELETE" })
+              .then(() => {
+                setOpen(null);
+                load();
+              })
+              .catch((e: unknown) => setMsg(String(e)))
+          }
+        />
         <Button variant="ghost" size="sm" className="-mt-4 -ml-3" onClick={() => setOpen(null)}>
           Voltar ao histórico
         </Button>
@@ -465,6 +477,17 @@ function History() {
   return (
     <Page title="Histórico">
       {msg && <p className="text-sm text-destructive">{msg}</p>}
+      {rows.length > 0 && (
+        <ConfirmDelete
+          text="Apagar todo o histórico"
+          label="Apagar todo o histórico"
+          onConfirm={() =>
+            api("/reunioes", { method: "DELETE" })
+              .then(load)
+              .catch((e: unknown) => setMsg(String(e)))
+          }
+        />
+      )}
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Nenhuma reunião ainda. Quando você terminar a primeira, ela aparece aqui com resumo e transcrição.
@@ -482,18 +505,14 @@ function History() {
                   {MODE_LABEL[r.mode] ?? r.mode}, {new Date(r.started_at * 1000).toLocaleString("pt-BR")}
                 </span>
               </button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Apagar ${r.title}`}
-                onClick={() => {
-                  if (confirm(`Apagar "${r.title}" e toda a transcrição? Não dá para desfazer.`)) {
-                    void api(`/reunioes/${r.id}`, { method: "DELETE" }).then(load);
-                  }
-                }}
-              >
-                <Trash2 />
-              </Button>
+              <ConfirmDelete
+                label={`Apagar ${r.title}`}
+                onConfirm={() =>
+                  api(`/reunioes/${r.id}`, { method: "DELETE" })
+                    .then(load)
+                    .catch((e: unknown) => setMsg(String(e)))
+                }
+              />
             </li>
           ))}
         </ul>
@@ -570,18 +589,11 @@ function Brain() {
               <span className="text-xs text-muted-foreground">
                 {m.kind === "reuniao" ? "reunião" : "nota"}
               </span>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                className="ml-auto opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                aria-label={`Apagar ${m.title}`}
-                onClick={() => {
-                  if (confirm(`Apagar a memória "${m.title}"?`))
-                    void api(`/memorias/${m.id}`, { method: "DELETE" }).then(load);
-                }}
-              >
-                <Trash2 />
-              </Button>
+              <ConfirmDelete
+                className="ml-auto"
+                label={`Apagar ${m.title}`}
+                onConfirm={() => api(`/memorias/${m.id}`, { method: "DELETE" }).then(load)}
+              />
             </div>
             <div className="text-sm leading-relaxed text-muted-foreground">
               <Markdown text={m.body} />

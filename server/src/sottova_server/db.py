@@ -147,6 +147,11 @@ class Database:
         rows = self.conn.execute("SELECT * FROM meetings ORDER BY started_at DESC LIMIT ?", (limit,))
         return [dict(r) for r in rows]
 
+    def delete_all_meetings(self) -> int:
+        """Apaga todas as reuniões (transcrições e respostas vão junto). As memórias salvas ficam."""
+        cur = self.conn.execute("DELETE FROM meetings")
+        return int(cur.rowcount or 0)
+
     def delete_meeting(self, meeting_id: str) -> None:
         self.conn.execute("DELETE FROM meetings WHERE id = ?", (meeting_id,))
 
