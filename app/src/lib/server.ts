@@ -5,15 +5,31 @@ export interface ServerInfo {
   port: number;
   token: string;
   running: boolean;
+  status?: string;
+  log_path?: string | null;
 }
 
 let cached: ServerInfo | null = null;
 
-export async function serverInfo(): Promise<ServerInfo> {
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Porta e token atuais. No app, espera o servidor ficar pronto (até ~45 s na primeira abertura). */
+export async function serverInfo(waitMs = 45000): Promise<ServerInfo> {
   if (cached?.running) return cached;
   if (isTauri()) {
-    const info = await invokeSafe<ServerInfo>("server_info");
+    const until = Date.now() + waitMs;
+    let info = await invokeSafe<ServerInfo>("server_info");
+    while (info && !info.running && Date.now() < until) {
+      await sleep(500);
+      info = await invokeSafe<ServerInfo>("server_info");
+    }
     if (info) {
+      if (!info.running) {
+        throw new Error(
+          `O servidor do Sottova não está rodando (${info.status ?? "sem status"}).` +
+            (info.log_path ? ` Detalhes em ${info.log_path}` : ""),
+        );
+      }
       cached = info;
       return info;
     }
@@ -32,12 +48,27 @@ export function resetServerInfo() {
   cached = null;
 }
 
+/** fetch no servidor local; se a conexão falhar (servidor reiniciou), pega porta/token de novo e tenta mais uma vez. */
+async function localFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const go = async () => {
+    const { port, token } = await serverInfo();
+    return fetch(`http://127.0.0.1:${port}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", "X-MeetPilot-Token": token, ...(init.headers ?? {}) },
+    });
+  };
+  try {
+    return await go();
+  } catch (e) {
+    if (!(e instanceof TypeError)) throw e;
+    resetServerInfo();
+    await sleep(800);
+    return await go();
+  }
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const { port, token } = await serverInfo();
-  const res = await fetch(`http://127.0.0.1:${port}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", "X-MeetPilot-Token": token, ...(init.headers ?? {}) },
-  });
+  const res = await localFetch(path, init);
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
     throw new Error(`Servidor respondeu ${res.status}${detail ? `: ${detail.slice(0, 200)}` : ""}`);
@@ -74,12 +105,7 @@ export function parseSse(buffer: string): { events: SseEvent[]; rest: string } {
 
 /** Faz POST e entrega cada evento SSE ao callback. */
 export async function streamSse(path: string, body: unknown, onEvent: (e: SseEvent) => void): Promise<void> {
-  const { port, token } = await serverInfo();
-  const res = await fetch(`http://127.0.0.1:${port}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-MeetPilot-Token": token },
-    body: JSON.stringify(body),
-  });
+  const res = await localFetch(path, { method: "POST", body: JSON.stringify(body) });
   if (!res.ok || !res.body) throw new Error(`Servidor respondeu ${res.status}`);
   const reader = res.body.getReader();
   const decoder = new TextDecoder();

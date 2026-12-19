@@ -148,6 +148,28 @@ fn content_protection_info() -> ProtectionInfo {
     }
 }
 
+const AUTOSTART_ARG: &str = "--ao-entrar";
+
+/// Na primeira execução liga "abrir ao entrar no computador" (o usuário pode desligar em Configuração).
+/// Quando o app foi aberto pelo login, a janela principal fica escondida.
+fn setup_autostart(app: &AppHandle) {
+    use tauri_plugin_autostart::ManagerExt;
+    if let Ok(dir) = app.path().app_data_dir() {
+        let marker = dir.join("autostart-configurado");
+        if !marker.exists() {
+            let _ = std::fs::create_dir_all(&dir);
+            if app.autolaunch().enable().is_ok() {
+                let _ = std::fs::write(&marker, b"1");
+            }
+        }
+    }
+    if std::env::args().any(|a| a == AUTOSTART_ARG) {
+        if let Some(w) = app.get_webview_window("main") {
+            let _ = w.hide();
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let server = Arc::new(ServerState::new());
@@ -167,6 +189,11 @@ pub fn run() {
     };
 
     let app = tauri::Builder::default()
+        // Abre sozinho ao entrar no computador (escondido, só o ícone na barra), o que já liga o servidor.
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![AUTOSTART_ARG]),
+        ))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, sc, event| {
@@ -211,6 +238,8 @@ pub fn run() {
                 tray = tray.icon(icon.clone());
             }
             tray.build(app)?;
+
+            setup_autostart(app.handle());
 
             tauri::async_runtime::spawn(server::supervise(app.handle().clone(), server.clone()));
             Ok(())

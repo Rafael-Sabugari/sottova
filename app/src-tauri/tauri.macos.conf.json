@@ -1,8 +1,12 @@
 {
   "bundle": {
-    "externalBin": ["binaries/meetpilot-audio", "binaries/meetpilot-server"],
+    "externalBin": [
+      "binaries/meetpilot-audio",
+      "binaries/meetpilot-server"
+    ],
     "macOS": {
-      "signingIdentity": "-"
+      "signingIdentity": "-",
+      "hardenedRuntime": false
     }
   }
 }

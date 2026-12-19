@@ -8,6 +8,9 @@
     "core:event:allow-emit-to",
     "core:event:allow-listen",
     "core:window:allow-start-dragging",
-    "global-shortcut:allow-is-registered"
+    "global-shortcut:allow-is-registered",
+    "autostart:allow-enable",
+    "autostart:allow-disable",
+    "autostart:allow-is-enabled"
   ]
 }

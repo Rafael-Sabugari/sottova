@@ -21,6 +21,10 @@ pub struct ServerInfo {
     pub port: u16,
     pub token: String,
     pub running: bool,
+    /// "iniciando", "pronto", "caiu: …" — mostrado na tela quando algo falha.
+    pub status: String,
+    /// Arquivo com a saída do servidor (para diagnóstico).
+    pub log_path: Option<String>,
 }
 
 pub struct ServerState {
@@ -36,6 +40,8 @@ impl ServerState {
                 port: free_port().unwrap_or(8765),
                 token: new_token(),
                 running: false,
+                status: "iniciando".into(),
+                log_path: None,
             }),
             shutting_down: AtomicBool::new(false),
             child: tokio::sync::Mutex::new(None),
@@ -48,6 +54,10 @@ impl ServerState {
 
     fn set_running(&self, running: bool) {
         self.info.lock().expect("lock").running = running;
+    }
+
+    fn set_status(&self, status: impl Into<String>) {
+        self.info.lock().expect("lock").status = status.into();
     }
 
     pub async fn shutdown(&self) {
@@ -69,6 +79,49 @@ pub fn free_port() -> Option<u16> {
         .local_addr()
         .ok()
         .map(|a| a.port())
+}
+
+/// A mesma porta se ainda estiver livre (a tela pode ter guardado ela); senão, outra.
+fn keep_or_new_port(current: u16) -> u16 {
+    if std::net::TcpListener::bind(("127.0.0.1", current)).is_ok() {
+        current
+    } else {
+        free_port().unwrap_or(current)
+    }
+}
+
+/// Saída do servidor vai para ~/Documents/Sottova/servidor.log (zerado a cada abertura do app).
+fn open_log(truncate: bool) -> Option<(PathBuf, std::fs::File)> {
+    let home = std::env::var_os("MEETPILOT_HOME")
+        .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .or_else(|| std::env::var_os("USERPROFILE"))
+                .map(|h| PathBuf::from(h).join("Documents").join("Sottova"))
+        })?;
+    std::fs::create_dir_all(&home).ok()?;
+    let path = home.join("servidor.log");
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(!truncate)
+        .write(true)
+        .truncate(truncate)
+        .open(&path)
+        .ok()?;
+    Some((path, file))
+}
+
+/// Últimas linhas não vazias do log, para mostrar o motivo da queda.
+fn log_tail(path: &Path, lines: usize) -> String {
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let mut tail: Vec<&str> = text
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .rev()
+        .take(lines)
+        .collect();
+    tail.reverse();
+    tail.join(" | ")
 }
 
 /// Espera crescente entre reinícios: 1, 2, 4, 8, 16, 30, 30… segundos.
@@ -142,6 +195,7 @@ async fn healthy(port: u16) -> bool {
 /// Laço de supervisão: roda em segundo plano durante toda a vida do app.
 pub async fn supervise(app: AppHandle, state: Arc<ServerState>) {
     let mut attempt = 0u32;
+    let mut first = true;
     loop {
         if state.shutting_down.load(Ordering::SeqCst) {
             return;
@@ -174,6 +228,16 @@ pub async fn supervise(app: AppHandle, state: Arc<ServerState>) {
             // o servidor se desliga sozinho se este processo morrer (nem todo kill chega ao filho)
             .env("MEETPILOT_PARENT_PID", std::process::id().to_string())
             .kill_on_drop(true);
+        let log = open_log(first);
+        first = false;
+        if let Some((path, file)) = &log {
+            state.info.lock().expect("lock").log_path = Some(path.display().to_string());
+            if let (Ok(out), Ok(err)) = (file.try_clone(), file.try_clone()) {
+                cmd.stdout(std::process::Stdio::from(out))
+                    .stderr(std::process::Stdio::from(err));
+            }
+        }
+        state.set_status("iniciando");
         match cmd.spawn() {
             Ok(child) => {
                 *state.child.lock().await = Some(child);
@@ -181,11 +245,15 @@ pub async fn supervise(app: AppHandle, state: Arc<ServerState>) {
                 for _ in 0..240 {
                     if healthy(info.port).await {
                         state.set_running(true);
+                        state.set_status("pronto");
                         attempt = 0;
                         let _ = app.emit("server:status", "pronto");
                         break;
                     }
                     tokio::time::sleep(Duration::from_millis(250)).await;
+                }
+                if !state.snapshot().running {
+                    state.set_status("o servidor não respondeu em 60 s");
                 }
                 // espera o processo terminar
                 loop {
@@ -200,19 +268,26 @@ pub async fn supervise(app: AppHandle, state: Arc<ServerState>) {
                     }
                 }
                 state.set_running(false);
+                let why = log
+                    .as_ref()
+                    .map(|(p, _)| log_tail(p, 3))
+                    .unwrap_or_default();
+                state.set_status(format!("caiu; reiniciando. {why}"));
                 let _ = app.emit("server:status", "caiu; reiniciando");
             }
             Err(e) => {
                 log::error!("não iniciou o servidor: {e}");
+                state.set_status(format!("não iniciou: {e}"));
                 let _ = app.emit("server:status", "falha ao iniciar o servidor");
             }
         }
         if state.shutting_down.load(Ordering::SeqCst) {
             return;
         }
-        // porta nova a cada reinício, para não esbarrar numa porta presa
-        if let Some(p) = free_port() {
-            state.info.lock().expect("lock").port = p;
+        // mantém a porta (a tela já conhece); só troca se ela ficou presa
+        {
+            let mut info = state.info.lock().expect("lock");
+            info.port = keep_or_new_port(info.port);
         }
         tokio::time::sleep(backoff(attempt)).await;
         attempt += 1;
@@ -236,6 +311,15 @@ mod tests {
         assert_eq!(backoff(0), Duration::from_secs(1));
         assert_eq!(backoff(3), Duration::from_secs(8));
         assert_eq!(backoff(10), Duration::from_secs(30));
+    }
+
+    #[test]
+    fn keeps_port_when_free() {
+        let p = free_port().unwrap();
+        assert_eq!(keep_or_new_port(p), p);
+        let busy = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let bp = busy.local_addr().unwrap().port();
+        assert_ne!(keep_or_new_port(bp), bp);
     }
 
     #[test]

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { initialLiveState, liveReducer } from "./liveState";
 import { native } from "./native";
-import { api, liveSocketUrl } from "./server";
+import { api, liveSocketUrl, resetServerInfo } from "./server";
 import type { MeetingConfig, ServerEvent, Speaker } from "./types";
 
 /** Sessão ao vivo: WebSocket com o servidor + controle da captura nativa. */
@@ -16,6 +16,7 @@ export function useLive() {
   const start = useCallback(async (config: MeetingConfig) => {
     ws.current?.close();
     dispatch({ type: "connecting" });
+    resetServerInfo();
     const socket = new WebSocket(await liveSocketUrl());
     ws.current = socket;
     socket.onopen = () => socket.send(JSON.stringify({ type: "start", ...config }));

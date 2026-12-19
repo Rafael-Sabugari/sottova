@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { emitTo } from "@tauri-apps/api/event";
+import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import {
   Brain as BrainIcon,
   History as HistoryIcon,
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
+import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
@@ -690,6 +692,52 @@ function ConnectionTest() {
   );
 }
 
+function AutoStart() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    isEnabled()
+      .then(setOn)
+      .catch((e: unknown) => setErr(String(e)));
+  }, []);
+
+  if (!isTauri()) return null;
+
+  async function toggle(next: boolean) {
+    setErr("");
+    try {
+      if (next) await enable();
+      else await disable();
+      setOn(await isEnabled());
+    } catch (e) {
+      setErr(String(e));
+    }
+  }
+
+  return (
+    <section className="space-y-2">
+      <div className="flex items-center gap-3">
+        <Switch
+          id="autostart"
+          checked={on ?? false}
+          disabled={on === null}
+          onCheckedChange={(v) => void toggle(v)}
+        />
+        <Label htmlFor="autostart" className="text-base font-semibold">
+          Abrir ao entrar no computador
+        </Label>
+      </div>
+      <p className="max-w-[68ch] text-sm text-muted-foreground">
+        O Sottova abre escondido, só com o ícone na barra de menus, e o servidor já fica pronto. Nada é
+        gravado até você iniciar uma reunião.
+      </p>
+      {err && <p className="text-sm text-destructive">{err}</p>}
+    </section>
+  );
+}
+
 function Settings() {
   const [cfg, setCfg] = useState<ServerConfig | null>(null);
   const [style, setStyle] = useState("");
@@ -738,6 +786,7 @@ function Settings() {
         </dl>
       )}
       <ConnectionTest />
+      <AutoStart />
       <section className="space-y-2">
         <h3 className="text-base font-semibold">Compartilhamento de tela</h3>
         <p className="max-w-[68ch] text-sm leading-relaxed">
