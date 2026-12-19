@@ -94,7 +94,8 @@ def create_app(services: Services) -> FastAPI:
 
     @app.get("/diagnostico", dependencies=[Depends(auth)])
     async def diagnostico() -> dict[str, Any]:
-        return await diagnostics.run()
+        st = services.settings
+        return await diagnostics.run({"deepgram": st.deepgram_api_key, "anthropic": st.anthropic_api_key})
 
     @app.get("/modos", dependencies=[Depends(auth)])
     async def modos() -> dict[str, Any]:

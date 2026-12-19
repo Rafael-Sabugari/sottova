@@ -11,6 +11,8 @@ dependencies = [
   "anthropic>=0.60",
   "pydantic>=2.9",
   "regex>=2026.12.19",
+  "truststore>=0.10",
+  "certifi>=2024.8",
 ]
 
 [project.optional-dependencies]

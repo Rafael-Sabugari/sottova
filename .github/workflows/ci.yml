@@ -94,7 +94,14 @@ jobs:
           "$APP/Contents/MacOS/sottova-server" > "$RUNNER_TEMP/server.log" 2>&1 &
           PID=$!
           for i in $(seq 1 60); do
-            if curl -fs http://127.0.0.1:8799/health; then echo; echo "servidor ok"; kill $PID; exit 0; fi
+            if curl -fs http://127.0.0.1:8799/health; then
+              echo; echo "servidor ok"
+              # certificados: o HTTPS do Python embutido precisa funcionar (Deepgram/Anthropic)
+              D=$(curl -fs -H "X-Sottova-Token: ci" http://127.0.0.1:8799/diagnostico); echo "$D"
+              kill $PID
+              echo "$D" | python3 -c 'import json,sys; d=json.load(sys.stdin); bad=[k for k in ("deepgram","anthropic") if not d[k]["https"]["ok"]]; sys.exit("HTTPS falhou: %s" % bad if bad else 0)'
+              exit 0
+            fi
             sleep 1
           done
           echo "servidor não respondeu:"; cat "$RUNNER_TEMP/server.log"; kill $PID || true; exit 1

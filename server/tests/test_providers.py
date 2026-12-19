@@ -88,3 +88,18 @@ async def test_diagnostics_reports_dns_failure(monkeypatch: object) -> None:
     monkeypatch.setattr(socket, "getaddrinfo", fail)  # type: ignore[attr-defined]
     out = await diagnostics._dns("api.deepgram.com")
     assert out["ok"] is False and "DNS" in out["erro"]
+
+
+def test_setup_trust_uses_system_store() -> None:
+    import ssl
+
+    from sottova_server.tls import setup_trust
+
+    try:
+        assert setup_trust() == "sistema"
+        ctx = ssl.create_default_context()
+        assert type(ctx).__module__.startswith("truststore")
+    finally:
+        import truststore
+
+        truststore.extract_from_ssl()

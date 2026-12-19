@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 TRIPLE="$(rustc -vV | sed -n 's/^host: //p')"
 uv run --with pyinstaller pyinstaller --noconfirm --clean --onefile --name sottova-server \
-  --collect-data sottova_server --collect-submodules uvicorn --collect-submodules websockets \
+  --collect-data sottova_server --collect-data certifi --collect-submodules truststore --collect-submodules uvicorn --collect-submodules websockets \
   --hidden-import anyio._backends._asyncio \
   pyinstaller_entry.py
 EXT=""; [[ "$TRIPLE" == *windows* ]] && EXT=".exe"

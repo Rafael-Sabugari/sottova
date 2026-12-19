@@ -623,8 +623,8 @@ interface Check {
 }
 interface Diagnostico {
   proxy: Record<string, string> | null;
-  deepgram: { host: string; dns: Check; https: Check };
-  anthropic: { host: string; dns: Check; https: Check };
+  deepgram: { host: string; dns: Check; https: Check; chave?: Check };
+  anthropic: { host: string; dns: Check; https: Check; chave?: Check };
 }
 
 function ConnectionTest() {
@@ -669,6 +669,7 @@ function ConnectionTest() {
               <span className="flex flex-col">
                 {line("Endereço (DNS)", result[k].dns)}
                 {line("Conexão (HTTPS)", result[k].https)}
+                {result[k].chave && line("Chave", result[k].chave)}
               </span>
             </div>
           ))}

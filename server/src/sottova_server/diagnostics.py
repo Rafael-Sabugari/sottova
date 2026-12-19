@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import re
 import socket
+import ssl
 import time
 import urllib.request
 from typing import Any
@@ -51,10 +52,15 @@ async def _dns(host: str) -> dict[str, Any]:
         return {"ok": False, "erro": describe_error(exc)}
 
 
+def _tls() -> ssl.SSLContext:
+    # o mesmo tipo de contexto que o WebSocket da transcrição usa
+    return ssl.create_default_context()
+
+
 async def _https(host: str) -> dict[str, Any]:
     start = time.monotonic()
     try:
-        async with httpx.AsyncClient(timeout=8, trust_env=True) as client:
+        async with httpx.AsyncClient(timeout=8, trust_env=True, verify=_tls()) as client:
             res = await client.get(f"https://{host}/")
         # qualquer resposta HTTP (até 401/404) prova que a conexão chegou lá
         return {"ok": True, "status": res.status_code, "ms": round((time.monotonic() - start) * 1000)}
@@ -62,9 +68,38 @@ async def _https(host: str) -> dict[str, Any]:
         return {"ok": False, "erro": describe_error(exc)}
 
 
-async def run() -> dict[str, Any]:
+# GET simples que só responde 200 com chave válida
+KEY_URLS = {"deepgram": "https://api.deepgram.com/v1/projects", "anthropic": "https://api.anthropic.com/v1/models"}
+
+
+def _key_headers(name: str, key: str) -> dict[str, str]:
+    if name == "deepgram":
+        return {"Authorization": f"Token {key}"}
+    return {"x-api-key": key, "anthropic-version": "2023-06-01"}
+
+
+async def _key(name: str, key: str | None) -> dict[str, Any]:
+    if not key:
+        return {"ok": False, "erro": "chave não configurada no chaves.env"}
+    start = time.monotonic()
+    try:
+        async with httpx.AsyncClient(timeout=10, trust_env=True, verify=_tls()) as client:
+            res = await client.get(KEY_URLS[name], headers=_key_headers(name, key))
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "erro": describe_error(exc)}
+    ms = round((time.monotonic() - start) * 1000)
+    if res.status_code == 200:
+        return {"ok": True, "status": 200, "ms": ms}
+    hint = {401: "chave recusada (inválida, expirada ou revogada)", 403: "sem permissão ou sem crédito"}.get(
+        res.status_code, "resposta inesperada"
+    )
+    return {"ok": False, "status": res.status_code, "erro": f"HTTP {res.status_code}: {hint}"}
+
+
+async def run(keys: dict[str, str | None] | None = None) -> dict[str, Any]:
     results: dict[str, Any] = {"proxy": system_proxies() or None}
+    keys = keys or {}
     for name, host in HOSTS.items():
-        dns, https = await asyncio.gather(_dns(host), _https(host))
-        results[name] = {"host": host, "dns": dns, "https": https}
+        dns, https, key = await asyncio.gather(_dns(host), _https(host), _key(name, keys.get(name)))
+        results[name] = {"host": host, "dns": dns, "https": https, "chave": key}
     return results

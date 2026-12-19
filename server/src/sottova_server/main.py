@@ -12,6 +12,7 @@ import uvicorn
 from .api import create_app
 from .config import load_settings
 from .services import build_services
+from .tls import setup_trust
 
 
 class _NoSecrets(logging.Filter):
@@ -68,6 +69,7 @@ def run() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     for handler in logging.getLogger().handlers:
         handler.addFilter(_NoSecrets())
+    logging.getLogger("sottova").info("certificados: %s", setup_trust())
     parent = os.environ.get("SOTTOVA_PARENT_PID")
     if parent and parent.isdigit():
         watch_parent(int(parent))
