@@ -1,0 +1,33 @@
+[package]
+name = "meetpilot"
+version = "0.1.0"
+description = "MeetPilot — copiloto de reuniões e entrevistas"
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+name = "meetpilot_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
+tauri-plugin-global-shortcut = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "process", "io-util", "macros", "net"] }
+tokio-tungstenite = "0.28"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+rand = "0.9"
+log = "0.4"
+anyhow = "1"
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+cpal = "0.16"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

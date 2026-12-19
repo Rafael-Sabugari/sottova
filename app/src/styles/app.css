@@ -1,0 +1,379 @@
+:root {
+  --bg: #f6f6f4;
+  --panel: #ffffff;
+  --text: #1d1d1f;
+  --muted: #6b6b70;
+  --line: #e2e2de;
+  --accent: #2f5bd3;
+  --danger: #c4372f;
+  --warn: #a86400;
+  --ok: #2c7a4b;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #18181a;
+    --panel: #222225;
+    --text: #ececef;
+    --muted: #9a9aa2;
+    --line: #34343a;
+    --accent: #7d9cff;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button {
+  font: inherit;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+button.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+button.link {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  padding: 0;
+}
+button.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  width: 100%;
+}
+.row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.row input {
+  flex: 1;
+  min-width: 160px;
+  width: auto;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 12px;
+}
+.error {
+  color: var(--danger);
+}
+.warn {
+  color: var(--warn);
+}
+.list {
+  padding-left: 18px;
+}
+.list li {
+  margin: 4px 0;
+}
+
+/* janela principal */
+.main {
+  display: flex;
+  min-height: 100vh;
+}
+.sidebar {
+  width: 190px;
+  padding: 16px 10px;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sidebar h1 {
+  font-size: 17px;
+  margin: 0 0 12px 6px;
+}
+.sidebar button {
+  text-align: left;
+  border: 0;
+  background: none;
+}
+.sidebar button.on {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+}
+.content {
+  flex: 1;
+  padding: 20px 28px;
+  max-width: 900px;
+}
+.form {
+  display: grid;
+  gap: 10px;
+  max-width: 520px;
+  margin-bottom: 12px;
+}
+.form label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+textarea.profile {
+  min-height: 340px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 13px;
+}
+.embedded-overlay {
+  margin-top: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* cartões */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 8px 0;
+}
+.card .question {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+.card .answer {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.card.prominent .answer {
+  font-size: 16px;
+}
+.card .translation,
+.translation {
+  color: var(--muted);
+  font-style: italic;
+}
+.keypoints {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.missing {
+  color: var(--warn);
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+.card footer {
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.badge {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1px 8px;
+  color: var(--muted);
+}
+.badge.warn {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.rate button {
+  border: 0;
+  background: none;
+  opacity: 0.5;
+}
+.rate button.on {
+  opacity: 1;
+}
+.caret::after {
+  content: "▍";
+  animation: blink 1s steps(2) infinite;
+  color: var(--accent);
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* overlay */
+body.is-overlay {
+  background: transparent;
+}
+.overlay {
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.overlay-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+}
+.overlay-bar .tabs {
+  display: flex;
+  gap: 2px;
+  order: 3;
+  width: 100%;
+  overflow-x: auto;
+}
+.overlay-bar .tabs button {
+  border: 0;
+  background: none;
+  white-space: nowrap;
+  padding: 3px 8px;
+}
+.overlay-bar .controls {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.indicator {
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.indicator.ouvindo {
+  color: var(--danger);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+.indicator.pausado {
+  color: var(--warn);
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+.overlay-body {
+  padding: 8px 12px;
+  overflow-y: auto;
+  flex: 1;
+}
+.ask {
+  margin: 8px 0;
+}
+.ask button {
+  font-size: 12px;
+}
+.transcript {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 6px;
+}
+.line {
+  margin: 3px 0;
+  font-size: 13px;
+}
+.line.interim {
+  color: var(--muted);
+}
+.line.me b {
+  color: var(--accent);
+}
+.older summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 8px;
+}
+.summary h3 {
+  margin: 4px 0;
+}
+.summary h4 {
+  margin: 10px 0 2px;
+  font-size: 13px;
+}
+.assistant {
+  padding: 10px 12px;
+}
+.markdown p {
+  margin: 6px 0;
+}
+.markdown pre {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 8px;
+  border-radius: 6px;
+  overflow-x: auto;
+}
+.markdown code {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+}
+
+.form label.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text);
+  font-size: 13px;
+}
+.form label.check input {
+  width: auto;
+}
+.panel {
+  font-size: 13px;
+}
+.panel .say {
+  font-size: 15px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.panel h4,
+.feedback h4 {
+  margin: 10px 0 2px;
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.panel ul {
+  margin: 2px 0;
+  padding-left: 18px;
+}

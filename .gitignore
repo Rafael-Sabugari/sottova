@@ -1,0 +1,21 @@
+# segredos e dados reais do usuário: nunca no git
+*.env
+!chaves.env.exemplo
+evals/private/
+evals/reports/
+perfil.md
+
+# builds
+node_modules/
+app/dist/
+app/src-tauri/target/
+app/src-tauri/gen/
+app/src-tauri/binaries/
+app/native/macos/.build/
+*.tsbuildinfo
+server/.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
