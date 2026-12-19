@@ -41,8 +41,9 @@ entrevista, gerar um feedback.
 
 ## Rodar em desenvolvimento
 
-Pré-requisitos: [uv](https://docs.astral.sh/uv/), Node 22+, Rust estável e, no macOS, Xcode (para o
-helper Swift).
+Pré-requisitos para desenvolver: [uv](https://docs.astral.sh/uv/), Node 22+, Rust estável e, no
+macOS, Xcode (para o helper Swift). O app instalado não precisa de nada disso: o servidor vai
+embutido (PyInstaller, `server/build_sidecar.sh`).
 
 ```bash
 # 1. chaves (fora do repositório)
@@ -99,6 +100,8 @@ Casos e perfil reais vão em `evals/private/` (ignorada pelo git).
 - Transcrições, respostas, perfil e memórias ficam em `~/Documents/Sottova/`. O texto da conversa e
   do seu perfil vai para a Anthropic (respostas) e o áudio para a Deepgram (transcrição) enquanto a
   reunião está ativa.
-- **O overlay não é invisível em todo compartilhamento de tela.** Ele usa a proteção de conteúdo do
-  sistema (macOS e Windows), que funciona na maioria dos apps, mas não em todos. Teste com o app que
-  você vai usar, ou compartilhe só uma janela.
+- **Compartilhamento de tela.** As janelas pedem ao sistema para ficar fora de capturas. No Windows
+  isso esconde o Sottova no Zoom, Teams, Meet e OBS. No macOS 15.4 ou mais novo, a Apple não oferece
+  um jeito garantido: o Zoom, o Teams e o Chrome podem mostrar o overlay quando você compartilha a
+  **tela inteira**. O que funciona sempre é compartilhar **uma janela**. Durante a reunião o Sottova
+  também sai do Dock, não escreve nada na barra de menus, e ⌃⌘H esconde ou mostra o overlay.

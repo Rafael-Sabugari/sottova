@@ -65,6 +65,8 @@ jobs:
   build-macos:
     runs-on: macos-latest
     needs: [servidor, app]
+    permissions:
+      contents: write # para publicar o .dmg na branch "builds"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,6 +79,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Helper de áudio (Swift)
         run: ./app/native/macos/build.sh
+      - name: Servidor embutido (PyInstaller)
+        run: ./server/build_sidecar.sh
       - run: npm ci
         working-directory: app
       - name: Build do app (sem assinatura)
@@ -87,6 +91,16 @@ jobs:
           name: Sottova-macos
           path: app/src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
+      - name: Publicar o .dmg na branch "builds"
+        if: github.event_name != 'pull_request'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/pub && cp app/src-tauri/target/release/bundle/dmg/*.dmg /tmp/pub/
+          echo "${GITHUB_SHA}" > /tmp/pub/COMMIT
+          cd /tmp/pub && git init -q -b builds && git add . \
+            && git -c user.name=ci -c user.email=ci@localhost commit -qm "build ${GITHUB_SHA::7}" \
+            && git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" builds
 
   build-windows:
     # só sob demanda: em repositório privado, minutos de Windows/macOS custam mais da cota
@@ -102,6 +116,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app/src-tauri
+      - uses: astral-sh/setup-uv@v6
+      - name: Servidor embutido (PyInstaller)
+        shell: bash
+        run: ./server/build_sidecar.sh
       - run: npm ci
         working-directory: app
       - run: npx tauri build --bundles nsis

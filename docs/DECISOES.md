@@ -98,8 +98,16 @@ Registro das escolhas feitas sem pedir aprovação, com o motivo. Mude à vontad
   termos da pergunta ou tiver cosseno de 0,62 ou mais.
 
 ## Empacotamento
-- O app leva o código do servidor como recurso e precisa do `uv` instalado na máquina. O ambiente
-  Python é criado em `app_data_dir/server-venv` no primeiro uso. Pendente: embutir o `uv` como
-  sidecar, ou gerar um executável do servidor com PyInstaller.
+- O servidor vai embutido no app como executável único (PyInstaller, sidecar `meetpilot-server`).
+  O app usa esse executável; só em desenvolvimento, sem ele, cai para `uv run`.
+- O CI publica o `.dmg` de cada build na branch `builds` (sobrescrita a cada vez), para dar para
+  baixar por git quando o download de artefatos não estiver disponível.
+
+## Compartilhamento de tela
+- A Apple confirmou que não há API pública para impedir a captura de uma janela, e no macOS 15.4 ou
+  mais novo o ScreenCaptureKit ignora `sharingType = .none`. Então, no Mac, o Sottova não promete
+  invisibilidade: protege as duas janelas (vale para capturas antigas e para o modo "com filtragem
+  de janelas" do Zoom), sai do Dock durante a reunião, não escreve nada na barra de menus, tem o
+  atalho ⌃⌘H para esconder o overlay e orienta a compartilhar uma janela, não a tela inteira.
 - O updater do Tauri não foi configurado: precisa de uma chave de assinatura e de um lugar para
   publicar as versões, e essa decisão é do usuário (veja `TASKS.md`).

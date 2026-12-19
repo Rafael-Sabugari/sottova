@@ -95,6 +95,21 @@ fn find_uv() -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.is_file())
 }
 
+/// Servidor embutido (sidecar gerado por server/build_sidecar.sh): fica ao lado do executável.
+fn sidecar() -> Option<PathBuf> {
+    if let Ok(p) = std::env::var("MEETPILOT_SERVER_BIN") {
+        return Some(PathBuf::from(p));
+    }
+    let exe = std::env::current_exe().ok()?;
+    let name = if cfg!(windows) {
+        "meetpilot-server.exe"
+    } else {
+        "meetpilot-server"
+    };
+    let path = exe.parent()?.join(name);
+    path.is_file().then_some(path)
+}
+
 fn server_dir(app: &AppHandle) -> Option<PathBuf> {
     if let Ok(p) = std::env::var("MEETPILOT_SERVER_DIR") {
         return Some(PathBuf::from(p));
@@ -132,33 +147,33 @@ pub async fn supervise(app: AppHandle, state: Arc<ServerState>) {
             return;
         }
         let info = state.snapshot();
-        let (Some(uv), Some(dir)) = (find_uv(), server_dir(&app)) else {
+        // 1º o servidor embutido; sem ele (desenvolvimento), `uv run` no código do servidor.
+        let mut cmd = if let Some(bin) = sidecar() {
+            Command::new(bin)
+        } else if let (Some(uv), Some(dir)) = (find_uv(), server_dir(&app)) {
+            let mut c = Command::new(uv);
+            c.args(["run", "--project"])
+                .arg(&dir)
+                .arg("meetpilot-server");
+            if let Ok(v) = app.path().app_data_dir().map(|d| d.join("server-venv")) {
+                // a pasta de recursos do app é só leitura; o ambiente Python fica nos dados do app
+                c.env("UV_PROJECT_ENVIRONMENT", v);
+            }
+            c
+        } else {
             let _ = app.emit(
                 "server:status",
-                "Não achei o 'uv' ou a pasta do servidor. Veja o README.",
+                "Servidor não encontrado no app (nem o 'uv'). Veja o README.",
             );
             tokio::time::sleep(backoff(attempt)).await;
             attempt += 1;
             continue;
         };
-        let venv = app
-            .path()
-            .app_data_dir()
-            .map(|d| d.join("server-venv"))
-            .ok();
-        let mut cmd = Command::new(uv);
-        cmd.args(["run", "--project"])
-            .arg(&dir)
-            .arg("meetpilot-server")
-            .env("MEETPILOT_PORT", info.port.to_string())
+        cmd.env("MEETPILOT_PORT", info.port.to_string())
             .env("MEETPILOT_TOKEN", &info.token)
-            // o servidor se desliga sozinho se este processo morrer (o `uv` não repassa um kill -9)
+            // o servidor se desliga sozinho se este processo morrer (nem todo kill chega ao filho)
             .env("MEETPILOT_PARENT_PID", std::process::id().to_string())
             .kill_on_drop(true);
-        if let Some(v) = venv {
-            // a pasta de recursos do app é só leitura; o ambiente Python fica nos dados do app
-            cmd.env("UV_PROJECT_ENVIRONMENT", v);
-        }
         match cmd.spawn() {
             Ok(child) => {
                 *state.child.lock().await = Some(child);

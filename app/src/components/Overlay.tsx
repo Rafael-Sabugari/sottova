@@ -26,6 +26,13 @@ export function Overlay({ startRequest }: OverlayProps = {}) {
   const [showTranscript, setShowTranscript] = useState(true);
   const [saved, setSaved] = useState(false);
   const [said, setSaid] = useState("");
+  const [shareTipSeen, setShareTipSeen] = useState(() => {
+    try {
+      return localStorage.getItem("sottova-dica-compartilhar") === "1";
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     if (startRequest) {
@@ -124,6 +131,27 @@ export function Overlay({ startRequest }: OverlayProps = {}) {
               {e}
             </p>
           ))}
+
+          {active && !shareTipSeen && (
+            <p className="tip small">
+              Vai compartilhar a tela? Compartilhe <b>uma janela</b>, não a tela inteira: no macOS atual, o
+              Zoom, o Teams e o Chrome podem mostrar o overlay numa tela inteira. ⌃⌘H esconde o overlay na
+              hora.{" "}
+              <button
+                className="link small"
+                onClick={() => {
+                  setShareTipSeen(true);
+                  try {
+                    localStorage.setItem("sottova-dica-compartilhar", "1");
+                  } catch {
+                    /* sem armazenamento: só some nesta sessão */
+                  }
+                }}
+              >
+                Entendi
+              </button>
+            </p>
+          )}
 
           {state.status === "parado" && (
             <p className="muted">

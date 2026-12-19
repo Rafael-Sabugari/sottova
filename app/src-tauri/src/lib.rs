@@ -28,14 +28,13 @@ fn update_tray(app: &AppHandle, status: &CaptureStatus) {
             (true, true) => "Sottova — pausado",
             _ => "Sottova",
         };
+        // Só a dica (tooltip). Nada de texto na barra de menus: ela aparece em
+        // qualquer compartilhamento da tela inteira.
         let _ = tray.set_tooltip(Some(text));
-        #[cfg(target_os = "macos")]
-        let _ = tray.set_title(Some(if status.capturing && !status.paused {
-            "● REC"
-        } else {
-            ""
-        }));
     }
+    // Sem ícone no Dock enquanto a reunião está ativa (o Dock também entra no compartilhamento).
+    #[cfg(target_os = "macos")]
+    let _ = app.set_dock_visibility(!status.capturing);
     let _ = app.emit("capture:status", status);
 }
 
@@ -100,6 +99,16 @@ fn show(app: &AppHandle, label: &str) {
     }
 }
 
+fn toggle_overlay(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("overlay") {
+        if w.is_visible().unwrap_or(false) {
+            let _ = w.hide();
+        } else {
+            let _ = w.show();
+        }
+    }
+}
+
 #[tauri::command]
 fn show_overlay(app: AppHandle) {
     show(&app, "overlay");
@@ -127,9 +136,9 @@ struct ProtectionInfo {
 #[tauri::command]
 fn content_protection_info() -> ProtectionInfo {
     let (supported, note) = if cfg!(target_os = "macos") {
-        (true, "O overlay usa a proteção de conteúdo do macOS (a janela pede para ficar fora de capturas). Funciona com a maioria dos apps que usam as APIs de captura do sistema, mas não é garantido: alguns apps, gravações por hardware e versões novas do macOS (ScreenCaptureKit em apps que optam por capturar tudo) podem mostrar a janela. Antes de compartilhar a tela numa reunião importante, teste com o app que você vai usar.")
+        (true, "As janelas do Sottova pedem ao macOS para ficar fora de capturas, mas no macOS 15.4 ou mais novo o Zoom, o Teams e o Chrome (que usam o ScreenCaptureKit) podem mostrá-las mesmo assim: a Apple não oferece hoje um jeito garantido de esconder uma janela. O que funciona sempre: compartilhe UMA JANELA (o navegador, a apresentação), não a tela inteira. No Zoom, em Compartilhar tela → Avançado, o modo \"Capturar com filtragem de janelas\" também respeita a proteção. Durante a reunião o Sottova sai do Dock, não escreve nada na barra de menus, e ⌃⌘H esconde ou mostra o overlay na hora.")
     } else if cfg!(windows) {
-        (true, "O overlay usa a proteção de conteúdo do Windows (WDA_EXCLUDEFROMCAPTURE). Em geral some de compartilhamentos e gravações feitos com as APIs do Windows, mas não é garantido em todo app nem em captura por placa de vídeo ou câmera apontada para a tela. Teste antes com o app que você vai usar.")
+        (true, "As janelas do Sottova usam WDA_EXCLUDEFROMCAPTURE: somem dos compartilhamentos do Zoom, Teams, Meet (Chrome), Discord e OBS. Não vale para captura por placa de vídeo ou câmera apontada para a tela. Ctrl+Alt+H esconde ou mostra o overlay na hora.")
     } else {
         (false, "Neste sistema não há proteção de conteúdo: o overlay aparece em compartilhamentos de tela. Compartilhe só uma janela específica, não a tela inteira.")
     };
@@ -150,14 +159,25 @@ pub fn run() {
     } else {
         assistant_shortcut_win
     };
+    // Atalho de pânico: esconde/mostra o overlay na hora (⌃⌘H no Mac, Ctrl+Alt+H no Windows).
+    let hide_shortcut = if cfg!(target_os = "macos") {
+        Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SUPER), Code::KeyH)
+    } else {
+        Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyH)
+    };
 
     let app = tauri::Builder::default()
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, sc, event| {
-                    if sc == &shortcut && event.state() == ShortcutState::Pressed {
+                    if event.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    if sc == &shortcut {
                         show(app, "overlay");
                         let _ = app.emit_to("overlay", "assistant:open", ());
+                    } else if sc == &hide_shortcut {
+                        toggle_overlay(app);
                     }
                 })
                 .build(),
@@ -168,6 +188,7 @@ pub fn run() {
         })
         .setup(move |app| {
             app.global_shortcut().register(shortcut)?;
+            app.global_shortcut().register(hide_shortcut)?;
 
             let show_item = MenuItem::with_id(app, "show", "Mostrar Sottova", true, None::<&str>)?;
             let assistant_item =

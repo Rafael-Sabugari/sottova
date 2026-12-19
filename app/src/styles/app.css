@@ -377,3 +377,9 @@ body.is-overlay {
   margin: 2px 0;
   padding-left: 18px;
 }
+.tip {
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
