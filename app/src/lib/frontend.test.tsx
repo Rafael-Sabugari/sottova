@@ -162,6 +162,6 @@ describe("cartão de resposta", () => {
       />,
     );
     expect(getByText("Complete antes de falar: valor")).toBeTruthy();
-    expect(getByText("confira antes")).toBeTruthy();
+    expect(getByText("Confira antes")).toBeTruthy();
   });
 });

@@ -8,11 +8,8 @@ import "./styles/globals.css";
 const isOverlay = new URLSearchParams(window.location.search).get("janela") === "overlay";
 document.body.classList.toggle("is-overlay", isOverlay);
 
-// Tema claro/escuro segue o sistema.
-const dark = window.matchMedia?.("(prefers-color-scheme: dark)");
-const applyTheme = () => document.documentElement.classList.toggle("dark", Boolean(dark?.matches));
-applyTheme();
-dark?.addEventListener?.("change", applyTheme);
+// Tema único, escuro.
+document.documentElement.classList.add("dark");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>{isOverlay ? <Overlay /> : <MainWindow />}</StrictMode>,

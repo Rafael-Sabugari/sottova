@@ -18,8 +18,8 @@ export function PanelView({ panel }: { panel?: PanelData }) {
   return (
     <div className="space-y-4">
       {panel.say && (
-        <div className="border-l-2 border-cue pl-3">
-          <p className="script text-[1.05rem]">{panel.say}</p>
+        <div className="rounded-lg border bg-card border-l-2 border-l-primary px-3 py-2.5">
+          <p className="script">{panel.say}</p>
         </div>
       )}
       {panel.said.length > 0 && (

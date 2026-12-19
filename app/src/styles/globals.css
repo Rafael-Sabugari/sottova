@@ -3,14 +3,13 @@
    Tipos: Source Serif 4 para a fala sugerida; Hanken Grotesk para o resto. */
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "@fontsource-variable/hanken-grotesk";
-@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/inter";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-script: "Source Serif 4 Variable", ui-serif, Georgia, serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -37,57 +36,41 @@
   --color-cue: var(--cue);
   --color-live: var(--live);
   --color-caution: var(--caution);
+  --color-ok: var(--ok);
+  --color-sidebar: var(--sidebar);
+  --color-raised: var(--raised);
+  --color-faint: var(--faint);
 }
 
 :root {
+  color-scheme: dark;
   --radius: 0.5rem;
-  --background: #f6f7f9; /* papel frio */
-  --foreground: #1b2233; /* azul-tinta */
-  --card: #ffffff;
-  --card-foreground: #1b2233;
-  --popover: #ffffff;
-  --popover-foreground: #1b2233;
-  --primary: #1b2233;
-  --primary-foreground: #f6f7f9;
-  --secondary: #eceef2;
-  --secondary-foreground: #1b2233;
-  --muted: #eceef2;
-  --muted-foreground: #5d6577;
-  --accent: #eee8f1;
-  --accent-foreground: #4f2f5d;
-  --destructive: #b4232f;
-  --destructive-foreground: #ffffff;
-  --border: #e3e6ec; /* névoa */
-  --input: #d7dbe3;
-  --ring: #7a4e8c;
-  --cue: #7a4e8c; /* ameixa: a linha de deixa e o que está ativo */
-  --live: #c8324a; /* carmim: só o indicador de captura */
-  --caution: #8a5a00;
-}
-
-.dark {
-  --background: #151925;
-  --foreground: #e8ebf2;
-  --card: #1c2231;
-  --card-foreground: #e8ebf2;
-  --popover: #1c2231;
-  --popover-foreground: #e8ebf2;
-  --primary: #e8ebf2;
-  --primary-foreground: #151925;
-  --secondary: #252c3d;
-  --secondary-foreground: #e8ebf2;
-  --muted: #252c3d;
-  --muted-foreground: #9aa3b6;
-  --accent: #33283d;
-  --accent-foreground: #e6d4ee;
-  --destructive: #f0646f;
-  --destructive-foreground: #151925;
-  --border: #2a3142;
-  --input: #343c50;
-  --ring: #b48ac6;
-  --cue: #b48ac6;
-  --live: #ff5b73;
-  --caution: #e3ad4f;
+  --background: #0d0e12; /* área de conteúdo */
+  --sidebar: #090a0d; /* barra lateral, um tom abaixo */
+  --foreground: #e8e9ee;
+  --card: #14151a; /* superfícies no fluxo */
+  --card-foreground: #e8e9ee;
+  --raised: #1a1b21; /* campos, linhas em foco */
+  --popover: #17181e;
+  --popover-foreground: #e8e9ee;
+  --primary: #8b7cf6; /* violeta: a ação principal e o que está ativo */
+  --primary-foreground: #0d0e12;
+  --secondary: #1c1d24;
+  --secondary-foreground: #e8e9ee;
+  --muted: #1a1b21;
+  --muted-foreground: #8a8d99;
+  --faint: #5d6070;
+  --accent: #1f1c33;
+  --accent-foreground: #c9c1ff;
+  --destructive: #ff5f6d;
+  --destructive-foreground: #0d0e12;
+  --border: #23252d;
+  --input: #2a2c35;
+  --ring: #8b7cf6;
+  --cue: #8b7cf6;
+  --live: #ff4d63; /* só o indicador de captura */
+  --caution: #e9b45a;
+  --ok: #4fd08a;
 }
 
 @layer base {
@@ -97,7 +80,9 @@
   html,
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-size: 14px;
+    font-size: 13.5px;
+    font-feature-settings: "cv11", "ss01";
+    letter-spacing: -0.005em;
   }
   body.is-overlay {
     background: transparent;
@@ -115,17 +100,21 @@
 @layer components {
   /* A fala sugerida: o único elemento com voz própria. */
   .script {
-    font-family: var(--font-script);
-    font-size: 1.22rem;
-    line-height: 1.55;
-    font-optical-sizing: auto;
+    font-size: 15px;
+    line-height: 1.6;
+    letter-spacing: -0.01em;
     white-space: pre-wrap;
-    max-width: 62ch;
+    max-width: 64ch;
+    color: var(--foreground);
   }
   .caret::after {
     content: "▍";
     color: var(--cue);
     animation: blink 1s steps(2) infinite;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #2a2c35 transparent;
   }
   .live-dot {
     animation: pulse 1.6s ease-in-out infinite;
