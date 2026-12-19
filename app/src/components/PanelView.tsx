@@ -1,56 +1,62 @@
+import type { ReactNode } from "react";
 import type { PanelData } from "../lib/types";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-1">
+      <h4 className="text-xs font-semibold text-muted-foreground">{title}</h4>
+      <ul className="space-y-1 text-[13px] leading-snug">{children}</ul>
+    </section>
+  );
+}
 
 /** Painel ao vivo: o que dizer, o que está em discussão, correções, ações e glossário. */
 export function PanelView({ panel }: { panel?: PanelData }) {
-  if (!panel) return <p className="muted">O painel aparece depois das primeiras falas.</p>;
+  if (!panel) {
+    return <p className="py-6 text-sm text-muted-foreground">O painel aparece depois das primeiras falas.</p>;
+  }
   return (
-    <div className="panel">
-      {panel.say && <p className="say">{panel.say}</p>}
+    <div className="space-y-4">
+      {panel.say && (
+        <div className="border-l-2 border-cue pl-3">
+          <p className="script text-[1.05rem]">{panel.say}</p>
+        </div>
+      )}
       {panel.said.length > 0 && (
-        <section>
-          <h4>Em discussão</h4>
-          <ul>
-            {panel.said.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-        </section>
+        <Section title="Em discussão">
+          {panel.said.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </Section>
       )}
       {panel.check.length > 0 && (
-        <section>
-          <h4>Conferir</h4>
-          <ul>
-            {panel.check.map(([said, fact]) => (
-              <li key={said}>
-                <s>{said}</s> → {fact}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Section title="Conferir">
+          {panel.check.map(([said, fact]) => (
+            <li key={said}>
+              <s className="text-muted-foreground">{said}</s> <span className="text-caution">→ {fact}</span>
+            </li>
+          ))}
+        </Section>
       )}
       {panel.actions.length > 0 && (
-        <section>
-          <h4>Ações</h4>
-          <ul>
-            {panel.actions.map(([owner, action]) => (
-              <li key={owner + action}>
-                <b>{owner}</b> — {action}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Section title="Ações">
+          {panel.actions.map(([owner, action]) => (
+            <li key={owner + action} className="grid grid-cols-[minmax(3rem,auto)_1fr] gap-2">
+              <span className="font-semibold">{owner}</span>
+              <span>{action}</span>
+            </li>
+          ))}
+        </Section>
       )}
       {panel.glossary.length > 0 && (
-        <section>
-          <h4>Glossário</h4>
-          <ul>
-            {panel.glossary.map(([term, def]) => (
-              <li key={term}>
-                <b>{term}</b>: {def}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Section title="Glossário">
+          {panel.glossary.map(([term, def]) => (
+            <li key={term}>
+              <span className="font-semibold">{term}</span>{" "}
+              <span className="text-muted-foreground">{def}</span>
+            </li>
+          ))}
+        </Section>
       )}
     </div>
   );

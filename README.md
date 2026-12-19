@@ -33,7 +33,7 @@ entrevista, gerar um feedback.
 | `server/` | FastAPI, SQLite com migrações, pipeline ao vivo, provedores (`LLMProvider`, `STTProvider`, `Translator`), prompts |
 | `server/src/meetpilot_server/prompts/originais.json` | Os prompts e regex originais do copiloto, gerados por `scripts/dump_prompts.js` a partir dos módulos de `material_tecnico/prompts` |
 | `scripts/dump_prompts.js` | Regenera `originais.json`: `node scripts/dump_prompts.js <pasta prompts> server/src/meetpilot_server/prompts/originais.json` |
-| `app/` | Tauri 2 + React + TypeScript + Vite |
+| `app/` | Tauri 2 + React + TypeScript + Vite, com [shadcn/ui](https://github.com/shadcn-ui/ui) + Tailwind v4 (componentes em `app/src/components/ui`, tema em `app/src/styles/globals.css`) |
 | `app/src-tauri/` | Rust: supervisor do servidor, captura, overlay protegido, atalho global, bandeja |
 | `app/native/macos/` | Helper de áudio em Swift |
 | `evals/` | Avaliação das respostas: persona fictícia, checagens automáticas, juiz, comparação às cegas, WER |

@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { streamSse } from "../lib/server";
 import { Markdown } from "./Markdown";
 
@@ -44,27 +47,35 @@ export function MeetingChat({ meetingId }: { meetingId: string }) {
   }
 
   return (
-    <div className="assistant">
+    <div className="space-y-3 p-4">
+      {turns.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          Pergunte o que foi decidido, quem ficou com cada tarefa ou o que alguém disse. As respostas citam o
+          minuto da conversa.
+        </p>
+      )}
       {turns.map((t, i) =>
         t.role === "user" ? (
-          <p key={i} className="question">
+          <p key={i} className="text-xs font-semibold text-muted-foreground">
             {t.content}
           </p>
         ) : (
-          <Markdown key={i} text={t.content || "…"} />
+          <div key={i} className="max-w-[68ch] text-sm leading-relaxed">
+            {t.content ? <Markdown text={t.content} /> : <Spinner />}
+          </div>
         ),
       )}
-      {error && <p className="error">{error}</p>}
-      <form onSubmit={submit} className="row">
-        <input
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      <form onSubmit={submit} className="flex gap-2">
+        <Input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Pergunte sobre esta reunião (ex.: quais foram as decisões?)"
+          placeholder="Ex.: quais foram as decisões?"
           aria-label="Pergunta sobre esta reunião"
         />
-        <button type="submit" disabled={busy || !question.trim()}>
-          {busy ? "…" : "Perguntar"}
-        </button>
+        <Button type="submit" variant="outline" disabled={busy || !question.trim()}>
+          Perguntar
+        </Button>
       </form>
     </div>
   );

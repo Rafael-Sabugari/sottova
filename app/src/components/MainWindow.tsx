@@ -1,5 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { emitTo } from "@tauri-apps/api/event";
+import {
+  Brain as BrainIcon,
+  History as HistoryIcon,
+  MessageSquare,
+  Mic,
+  Settings2,
+  Trash2,
+  UserRound,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/kbd";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import {
   checkProfile,
   PROFILE_LIMIT_INTERVIEW,
@@ -17,13 +35,13 @@ import { Overlay } from "./Overlay";
 
 type Section = "reuniao" | "contexto" | "historico" | "cerebro" | "assistente" | "config";
 
-const SECTIONS: [Section, string][] = [
-  ["reuniao", "Nova reunião"],
-  ["contexto", "Meu contexto"],
-  ["historico", "Histórico"],
-  ["cerebro", "Segundo cérebro"],
-  ["assistente", "Assistente"],
-  ["config", "Configuração"],
+const SECTIONS: [Section, string, typeof Mic][] = [
+  ["reuniao", "Nova reunião", Mic],
+  ["contexto", "Meu contexto", UserRound],
+  ["historico", "Histórico", HistoryIcon],
+  ["cerebro", "Segundo cérebro", BrainIcon],
+  ["assistente", "Assistente", MessageSquare],
+  ["config", "Configuração", Settings2],
 ];
 
 // Lista padrão; a lista real vem do servidor (/modos), que liga cada submodo ao template original.
@@ -39,34 +57,63 @@ const LANGS: [string, string][] = [
   ["es", "Espanhol"],
 ];
 
+function Page({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="max-w-[720px] space-y-6">
+      <header className="space-y-1.5">
+        <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
+        {intro && <p className="max-w-[64ch] text-sm leading-relaxed text-muted-foreground">{intro}</p>}
+      </header>
+      {children}
+    </div>
+  );
+}
+
 export function MainWindow() {
   const [section, setSection] = useState<Section>("reuniao");
   return (
-    <div className="main">
-      <aside className="sidebar">
-        <h1>Sottova</h1>
-        {SECTIONS.map(([key, label]) => (
-          <button key={key} className={section === key ? "on" : ""} onClick={() => setSection(key)}>
+    <div className="flex min-h-screen">
+      <aside className="flex w-52 shrink-0 flex-col gap-0.5 border-r px-3 py-5">
+        <h1 className="mb-5 px-2 font-[family-name:var(--font-script)] text-2xl font-medium italic">
+          Sottova
+        </h1>
+        {SECTIONS.map(([key, label, Icon]) => (
+          <button
+            key={key}
+            onClick={() => setSection(key)}
+            aria-current={section === key ? "page" : undefined}
+            className={cn(
+              "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+              section === key && "bg-accent font-medium text-accent-foreground",
+            )}
+          >
+            <Icon className="size-4" />
             {label}
           </button>
         ))}
       </aside>
-      <section className="content">
+      <main className="flex-1 px-10 py-8">
         {section === "reuniao" && <NewMeeting />}
         {section === "contexto" && <Profile />}
         {section === "historico" && <History />}
         {section === "cerebro" && <Brain />}
         {section === "assistente" && (
-          <>
-            <h2>Assistente</h2>
-            <p className="muted">
-              Também abre com ⌘⇧Espaço (Ctrl+Shift+Espaço no Windows), em cima de qualquer app.
-            </p>
-            <Assistant />
-          </>
+          <Page
+            title="Assistente"
+            intro={
+              <>
+                Pergunte sobre suas reuniões e notas, ou qualquer outra coisa. Abre também com{" "}
+                <Kbd>⌘⇧Espaço</Kbd> (no Windows, <Kbd>Ctrl+Shift+Espaço</Kbd>) em cima de qualquer app.
+              </>
+            }
+          >
+            <div className="-mx-4">
+              <Assistant />
+            </div>
+          </Page>
         )}
         {section === "config" && <Settings />}
-      </section>
+      </main>
     </div>
   );
 }
@@ -112,98 +159,121 @@ function NewMeeting() {
   }
 
   return (
-    <>
-      <h2>Nova reunião</h2>
-      <div className="form">
-        <label>
-          Título
-          <input
+    <Page
+      title="Nova reunião"
+      intro="O Sottova ouve o áudio do computador (o que os outros falam) e o seu microfone, e sugere o que dizer. Nenhum bot entra na chamada e o áudio não é guardado."
+    >
+      <FieldGroup className="gap-5">
+        <Field>
+          <FieldLabel htmlFor="titulo">Título</FieldLabel>
+          <Input
+            id="titulo"
             value={config.title}
             onChange={(e) => set({ title: e.target.value })}
-            placeholder="Ex.: Entrevista Acme"
+            placeholder="Ex.: Entrevista na Acme"
           />
-        </label>
-        <label>
-          Modo
-          <select
-            value={config.mode}
-            onChange={(e) => set({ mode: e.target.value as Mode, submode: "geral" })}
-          >
-            <option value="entrevista">Entrevista (eu sou o candidato)</option>
-            <option value="reuniao">Reunião de trabalho (eu sou colega)</option>
-            <option value="audiencia">Audiência jurídica</option>
-          </select>
-        </label>
-        <label>
-          Tipo
-          <select value={config.submode} onChange={(e) => set({ submode: e.target.value })}>
-            {submodes[config.mode].map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Idioma das respostas
-          <select value={config.language} onChange={(e) => set({ language: e.target.value })}>
-            {LANGS.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Traduzir transcrição e respostas para
-          <select
-            value={config.translate_to ?? ""}
-            onChange={(e) => set({ translate_to: e.target.value || null })}
-          >
-            <option value="">Não traduzir</option>
-            {LANGS.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {config.mode === "audiencia"
-            ? "Documentos do caso (petições, contratos, decisões) — as respostas citam este material"
-            : "Documentos desta reunião (opcional: pauta, ticket, descrição da vaga)"}
-          <textarea
+        </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="modo">Modo</FieldLabel>
+            <NativeSelect
+              id="modo"
+              className="w-full"
+              value={config.mode}
+              onChange={(e) => set({ mode: e.target.value as Mode, submode: "geral" })}
+            >
+              <NativeSelectOption value="entrevista">Entrevista (eu sou o candidato)</NativeSelectOption>
+              <NativeSelectOption value="reuniao">Reunião de trabalho</NativeSelectOption>
+              <NativeSelectOption value="audiencia">Audiência jurídica</NativeSelectOption>
+            </NativeSelect>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="tipo">Tipo</FieldLabel>
+            <NativeSelect
+              id="tipo"
+              className="w-full"
+              value={config.submode}
+              onChange={(e) => set({ submode: e.target.value })}
+            >
+              {submodes[config.mode].map(([v, l]) => (
+                <NativeSelectOption key={v} value={v}>
+                  {l}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="idioma">Idioma das respostas</FieldLabel>
+            <NativeSelect
+              id="idioma"
+              className="w-full"
+              value={config.language}
+              onChange={(e) => set({ language: e.target.value })}
+            >
+              {LANGS.map(([v, l]) => (
+                <NativeSelectOption key={v} value={v}>
+                  {l}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="traducao">Traduzir transcrição e respostas para</FieldLabel>
+            <NativeSelect
+              id="traducao"
+              className="w-full"
+              value={config.translate_to ?? ""}
+              onChange={(e) => set({ translate_to: e.target.value || null })}
+            >
+              <NativeSelectOption value="">Não traduzir</NativeSelectOption>
+              {LANGS.map(([v, l]) => (
+                <NativeSelectOption key={v} value={v}>
+                  {l}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+        </div>
+        <Field>
+          <FieldLabel htmlFor="documentos">
+            {config.mode === "audiencia" ? "Documentos do caso" : "Documentos desta reunião"}
+          </FieldLabel>
+          <Textarea
+            id="documentos"
             value={config.documents}
             onChange={(e) => set({ documents: e.target.value })}
             placeholder="Cole aqui o texto"
             rows={5}
           />
-        </label>
+          <FieldDescription>
+            {config.mode === "audiencia"
+              ? "Petições, contratos e decisões. As respostas citam este material."
+              : "Opcional: pauta, ticket ou descrição da vaga."}
+          </FieldDescription>
+        </Field>
         {config.mode !== "entrevista" && (
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={config.panel}
-              onChange={(e) => set({ panel: e.target.checked })}
-            />
-            Painel ao vivo (o que dizer, ações, glossário e correções)
-          </label>
+          <Field orientation="horizontal">
+            <Switch id="painel" checked={config.panel} onCheckedChange={(v) => set({ panel: v })} />
+            <FieldLabel htmlFor="painel" className="font-normal">
+              Painel ao vivo: o que dizer, ações, glossário e correções
+            </FieldLabel>
+          </Field>
         )}
+      </FieldGroup>
+      <div className="flex items-center gap-4">
+        <Button size="lg" onClick={() => void start()}>
+          <Mic /> Iniciar e ouvir
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          Você pode pausar ou parar a qualquer momento no overlay.
+        </p>
       </div>
-      <p className="muted small">
-        Ao iniciar, o Sottova passa a ouvir o áudio do computador (“Eles”) e o seu microfone (“Você”). O
-        indicador fica visível no overlay e você pode pausar ou parar a qualquer momento. Nenhum bot entra na
-        reunião, e o áudio não é guardado (a menos que você ative isso em chaves.env).
-      </p>
-      <button className="primary" onClick={() => void start()}>
-        Iniciar e ouvir
-      </button>
       {!isTauri() && browserStart && (
-        <div className="embedded-overlay">
+        <div className="h-[600px] w-[440px]">
           <Overlay startRequest={browserStart} />
         </div>
       )}
-    </>
+    </Page>
   );
 }
 
@@ -217,7 +287,7 @@ function Profile() {
       .catch((e: unknown) => setStatus(String(e)));
   }, []);
 
-  if (text === null) return <p className="muted">{status || "Carregando…"}</p>;
+  if (text === null) return <p className="text-sm text-muted-foreground">{status || "Carregando…"}</p>;
   const check = checkProfile(text);
 
   async function save() {
@@ -226,19 +296,17 @@ function Profile() {
   }
 
   return (
-    <>
-      <h2>Meu contexto</h2>
-      <p className="muted small">
-        Escreva só <b>fatos</b>: experiência, projetos, histórias reais, remuneração, o que é experiência de
-        verdade e o que é só conhecimento. Não escreva regras de estilo, tamanho ou idioma — isso o app já
-        controla, e as duas coisas brigam. Fica salvo só neste computador e vai para o modelo durante a
-        reunião.
-      </p>
+    <Page
+      title="Meu contexto"
+      intro="Escreva só fatos: experiência, projetos, histórias reais, remuneração, o que é experiência de verdade e o que é só conhecimento. Regras de estilo, tamanho ou idioma atrapalham, porque o app já cuida disso. Fica só neste computador."
+    >
       {!text.trim() && (
-        <button onClick={() => setText(PROFILE_TEMPLATE)}>Usar o modelo de seções sugerido</button>
+        <Button variant="outline" size="sm" onClick={() => setText(PROFILE_TEMPLATE)}>
+          Começar pelo modelo de seções
+        </Button>
       )}
-      <textarea
-        className="profile"
+      <Textarea
+        className="min-h-[360px] font-mono text-[13px] leading-relaxed"
         value={text}
         onChange={(e) => {
           setText(e.target.value);
@@ -246,31 +314,40 @@ function Profile() {
         }}
         aria-label="Meu contexto"
       />
-      <p className={`small ${check.overInterview ? "error" : check.overMeeting ? "warn" : "muted"}`}>
+      <p
+        className={cn(
+          "text-xs",
+          check.overInterview
+            ? "text-destructive"
+            : check.overMeeting
+              ? "text-caution"
+              : "text-muted-foreground",
+        )}
+      >
         {check.chars.toLocaleString("pt-BR")} caracteres. Entram até{" "}
         {PROFILE_LIMIT_INTERVIEW.toLocaleString("pt-BR")} na entrevista e{" "}
         {PROFILE_LIMIT_MEETING.toLocaleString("pt-BR")} nos outros modos
         {check.overInterview
-          ? " — o final vai ser cortado."
+          ? "; o final vai ser cortado."
           : check.overMeeting
-            ? " — em reuniões, o final é cortado."
+            ? "; em reuniões, o final é cortado."
             : "."}
       </p>
       {check.styleWarnings.length > 0 && (
-        <div className="warn small">
+        <div className="rounded-md border border-caution/30 bg-caution/5 px-3 py-2 text-xs">
           Estas linhas parecem regras de estilo e podem atrapalhar as respostas:
-          <ul>
+          <ul className="mt-1 list-disc pl-5">
             {check.styleWarnings.map((w) => (
               <li key={w}>{w}</li>
             ))}
           </ul>
         </div>
       )}
-      <button className="primary" onClick={() => void save()}>
-        Salvar
-      </button>{" "}
-      <span className="muted small">{status}</span>
-    </>
+      <div className="flex items-center gap-3">
+        <Button onClick={() => void save()}>Salvar</Button>
+        <span className="text-xs text-muted-foreground">{status}</span>
+      </div>
+    </Page>
   );
 }
 
@@ -289,6 +366,12 @@ interface MeetingDetail extends MeetingRow {
   respostas: { id: string; question: string; answer: string; rating: number | null }[];
 }
 
+const MODE_LABEL: Record<string, string> = {
+  entrevista: "Entrevista",
+  reuniao: "Reunião",
+  audiencia: "Audiência",
+};
+
 function History() {
   const [rows, setRows] = useState<MeetingRow[]>([]);
   const [open, setOpen] = useState<MeetingDetail | null>(null);
@@ -302,76 +385,118 @@ function History() {
 
   if (open) {
     return (
-      <>
-        <button className="link" onClick={() => setOpen(null)}>
-          ← Voltar
-        </button>
-        <h2>{open.title}</h2>
-        {open.summary ? <Markdown text={open.summary} /> : <p className="muted">Sem resumo.</p>}
-        {open.summary && (
-          <button
-            onClick={() =>
-              void api(`/reunioes/${open.id}/salvar-memoria`, { method: "POST" }).then(() =>
-                setMsg("Salvo no segundo cérebro."),
-              )
-            }
-          >
-            Salvar no segundo cérebro
-          </button>
-        )}{" "}
-        <span className="muted small">{msg}</span>
-        {open.mode === "entrevista" && <FeedbackView meetingId={open.id} initial={open.feedback} />}
-        <h3>Perguntar sobre esta reunião</h3>
-        <MeetingChat meetingId={open.id} />
-        <h3>Perguntas e respostas</h3>
-        {open.respostas.map((r) => (
-          <div key={r.id} className="card">
-            <p className="question">{r.question}</p>
-            <p>{r.answer}</p>
-            {r.rating ? <span className="small">{r.rating > 0 ? "👍" : "👎"}</span> : null}
+      <Page title={open.title}>
+        <Button variant="ghost" size="sm" className="-mt-4 -ml-3" onClick={() => setOpen(null)}>
+          Voltar ao histórico
+        </Button>
+        {open.summary ? (
+          <div className="text-sm leading-relaxed">
+            <Markdown text={open.summary} />
           </div>
-        ))}
-        <h3>Transcrição</h3>
-        {open.segmentos.map((s) => (
-          <p key={s.id} className="line">
-            <b>{s.speaker}:</b> {s.text}
-          </p>
-        ))}
-      </>
+        ) : (
+          <p className="text-sm text-muted-foreground">Esta reunião não tem resumo.</p>
+        )}
+        {open.summary && (
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                void api(`/reunioes/${open.id}/salvar-memoria`, { method: "POST" }).then(() =>
+                  setMsg("Salvo no segundo cérebro."),
+                )
+              }
+            >
+              Salvar no segundo cérebro
+            </Button>
+            <span className="text-xs text-muted-foreground">{msg}</span>
+          </div>
+        )}
+        {open.mode === "entrevista" && (
+          <>
+            <Separator />
+            <FeedbackView meetingId={open.id} initial={open.feedback} />
+          </>
+        )}
+        <Separator />
+        <section className="space-y-2">
+          <h3 className="text-base font-semibold">Perguntar sobre esta reunião</h3>
+          <div className="-mx-4">
+            <MeetingChat meetingId={open.id} />
+          </div>
+        </section>
+        {open.respostas.length > 0 && (
+          <>
+            <Separator />
+            <section className="space-y-4">
+              <h3 className="text-base font-semibold">Perguntas e respostas</h3>
+              {open.respostas.map((r) => (
+                <div key={r.id} className="space-y-1">
+                  <p className="text-xs text-muted-foreground">{r.question}</p>
+                  <div className="border-l-2 border-cue pl-3">
+                    <p className="script text-base">{r.answer}</p>
+                  </div>
+                  {r.rating ? (
+                    <p className="pl-3.5 text-xs text-muted-foreground">
+                      {r.rating > 0 ? "Você marcou como boa" : "Você marcou como ruim"}
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+            </section>
+          </>
+        )}
+        <Separator />
+        <section className="space-y-1.5">
+          <h3 className="text-base font-semibold">Transcrição</h3>
+          {open.segmentos.map((s) => (
+            <p key={s.id} className="text-sm leading-snug">
+              <span className={cn("font-semibold", s.speaker === "Você" && "text-cue")}>{s.speaker}</span>{" "}
+              {s.text}
+            </p>
+          ))}
+        </section>
+      </Page>
     );
   }
 
   return (
-    <>
-      <h2>Histórico</h2>
-      {msg && <p className="error">{msg}</p>}
-      {rows.length === 0 && <p className="muted">Nenhuma reunião ainda.</p>}
-      <ul className="list">
-        {rows.map((r) => (
-          <li key={r.id}>
-            <button
-              className="link"
-              onClick={() => void api<MeetingDetail>(`/reunioes/${r.id}`).then(setOpen)}
-            >
-              {r.title}
-            </button>{" "}
-            <span className="muted small">
-              {new Date(r.started_at * 1000).toLocaleString("pt-BR")} · {r.mode}
-            </span>{" "}
-            <button
-              className="link small"
-              onClick={() => {
-                if (confirm(`Apagar "${r.title}" e toda a transcrição? Não dá para desfazer.`)) {
-                  void api(`/reunioes/${r.id}`, { method: "DELETE" }).then(load);
-                }
-              }}
-            >
-              apagar
-            </button>
-          </li>
-        ))}
-      </ul>
-    </>
+    <Page title="Histórico">
+      {msg && <p className="text-sm text-destructive">{msg}</p>}
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Nenhuma reunião ainda. Quando você terminar a primeira, ela aparece aqui com resumo e transcrição.
+        </p>
+      ) : (
+        <ul className="divide-y rounded-lg border">
+          {rows.map((r) => (
+            <li key={r.id} className="flex items-center gap-3 px-4 py-3">
+              <button
+                className="flex-1 text-left"
+                onClick={() => void api<MeetingDetail>(`/reunioes/${r.id}`).then(setOpen)}
+              >
+                <span className="block text-sm font-medium">{r.title}</span>
+                <span className="text-xs text-muted-foreground">
+                  {MODE_LABEL[r.mode] ?? r.mode}, {new Date(r.started_at * 1000).toLocaleString("pt-BR")}
+                </span>
+              </button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Apagar ${r.title}`}
+                onClick={() => {
+                  if (confirm(`Apagar "${r.title}" e toda a transcrição? Não dá para desfazer.`)) {
+                    void api(`/reunioes/${r.id}`, { method: "DELETE" }).then(load);
+                  }
+                }}
+              >
+                <Trash2 />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Page>
   );
 }
 
@@ -408,49 +533,61 @@ function Brain() {
   }
 
   return (
-    <>
-      <h2>Segundo cérebro</h2>
-      <p className="muted small">
-        Resumos de reuniões que você escolheu salvar e notas suas. Tudo fica neste computador. No ao vivo, o
-        copiloto só usa uma memória quando ela tem relação forte com a pergunta.
-      </p>
-      <form onSubmit={search} className="row">
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar nas memórias" />
-        <button type="submit">Buscar</button>
+    <Page
+      title="Segundo cérebro"
+      intro="Resumos de reuniões que você salvou e notas suas, só neste computador. Durante a reunião, o copiloto usa uma memória só quando ela tem relação forte com a pergunta."
+    >
+      <form onSubmit={search} className="flex gap-2">
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar nas memórias" />
+        <Button type="submit" variant="outline">
+          Buscar
+        </Button>
       </form>
-      <form onSubmit={add} className="form">
-        <input
+      <form onSubmit={add} className="space-y-2 rounded-lg border p-4">
+        <Input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Título da nota"
           required
         />
-        <textarea
+        <Textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
           placeholder="Texto da nota"
           required
         />
-        <button type="submit">Adicionar nota</button>
+        <Button type="submit" size="sm">
+          Adicionar nota
+        </Button>
       </form>
-      {items.map((m) => (
-        <div key={m.id} className="card">
-          <p className="question">
-            {m.title} <span className="muted small">({m.kind})</span>
-          </p>
-          <Markdown text={m.body} />
-          <button
-            className="link small"
-            onClick={() => {
-              if (confirm(`Apagar a memória "${m.title}"?`))
-                void api(`/memorias/${m.id}`, { method: "DELETE" }).then(load);
-            }}
-          >
-            apagar
-          </button>
-        </div>
-      ))}
-    </>
+      <div className="space-y-5">
+        {items.map((m) => (
+          <article key={m.id} className="group space-y-1">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-semibold">{m.title}</h3>
+              <span className="text-xs text-muted-foreground">
+                {m.kind === "reuniao" ? "reunião" : "nota"}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="ml-auto opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                aria-label={`Apagar ${m.title}`}
+                onClick={() => {
+                  if (confirm(`Apagar a memória "${m.title}"?`))
+                    void api(`/memorias/${m.id}`, { method: "DELETE" }).then(load);
+                }}
+              >
+                <Trash2 />
+              </Button>
+            </div>
+            <div className="text-sm leading-relaxed text-muted-foreground">
+              <Markdown text={m.body} />
+            </div>
+          </article>
+        ))}
+      </div>
+    </Page>
   );
 }
 
@@ -463,6 +600,16 @@ interface ServerConfig {
   stt: string;
   store_raw_audio: boolean;
   embeddings: boolean;
+  arquivo_de_chaves?: string | null;
+}
+
+function Row({ label, value, ok }: { label: string; value: string; ok?: boolean }) {
+  return (
+    <div className="grid grid-cols-[14rem_1fr] gap-4 py-2 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className={cn(ok === false && "text-destructive")}>{value}</dd>
+    </div>
+  );
 }
 
 function Settings() {
@@ -482,64 +629,78 @@ function Settings() {
   }, []);
 
   return (
-    <>
-      <h2>Configuração</h2>
-      {msg && <p className="error">{msg}</p>}
+    <Page title="Configuração">
+      {msg && <p className="text-sm text-destructive">{msg}</p>}
       {cfg && (
-        <ul className="list">
-          <li>Pasta de dados: {cfg.data_dir}</li>
-          <li>
-            Chave Anthropic: {cfg.anthropic_configurada ? "configurada" : "faltando"} · Deepgram:{" "}
-            {cfg.deepgram_configurada ? "configurada" : "faltando"}
-          </li>
-          <li>
-            Respostas: {cfg.model_answer} · Tarefas rápidas: {cfg.model_fast} · Transcrição: {cfg.stt}
-          </li>
-          <li>
-            Busca por significado (embeddings locais): {cfg.embeddings ? "ligada" : "desligada (só palavras)"}
-          </li>
-          <li>Guardar áudio bruto: {cfg.store_raw_audio ? "sim" : "não"}</li>
-        </ul>
+        <dl className="divide-y rounded-lg border px-4">
+          <Row
+            label="Chave da Anthropic"
+            value={cfg.anthropic_configurada ? "Configurada" : "Faltando"}
+            ok={cfg.anthropic_configurada}
+          />
+          <Row
+            label="Chave da Deepgram"
+            value={cfg.deepgram_configurada ? "Configurada" : "Faltando"}
+            ok={cfg.deepgram_configurada}
+          />
+          <Row
+            label="Arquivo de chaves"
+            value={cfg.arquivo_de_chaves ?? "Nenhum encontrado"}
+            ok={Boolean(cfg.arquivo_de_chaves)}
+          />
+          <Row label="Modelo das respostas" value={cfg.model_answer} />
+          <Row label="Modelo das tarefas rápidas" value={cfg.model_fast} />
+          <Row label="Transcrição" value={cfg.stt} />
+          <Row
+            label="Busca por significado"
+            value={cfg.embeddings ? "Ligada" : "Desligada (só por palavras)"}
+          />
+          <Row label="Guardar o áudio" value={cfg.store_raw_audio ? "Sim" : "Não"} />
+          <Row label="Pasta de dados" value={cfg.data_dir} />
+        </dl>
       )}
-      <p className="muted small">
-        As chaves ficam no arquivo <code>chaves.env</code> dentro da pasta de dados, nunca no app. Veja o
-        README para o formato.
-      </p>
-      <h3>Overlay em compartilhamento de tela</h3>
-      <p className="small">
-        {protection ||
-          "O overlay pede ao sistema para não aparecer em capturas de tela, mas isso não é garantido em todo app de reunião."}
-      </p>
-      <h3>Estilo das respostas</h3>
-      <p className="muted small">
-        Bloco de voz das respostas de entrevista (o padrão é o seu VOICE_RULES original). Nas reuniões vale o
-        prompt de reunião original. Antes de adotar uma mudança, compare com a versão anterior (veja evals/ no
-        README).
-      </p>
-      <textarea
-        className="profile"
-        value={style}
-        onChange={(e) => setStyle(e.target.value)}
-        aria-label="Estilo"
-      />
-      <button
-        onClick={() =>
-          void api("/estilo", { method: "PUT", body: JSON.stringify({ texto: style }) }).then(() =>
-            setMsg("Estilo salvo."),
-          )
-        }
-      >
-        Salvar estilo
-      </button>{" "}
-      <button
-        onClick={() =>
-          void api("/estilo", { method: "DELETE" })
-            .then(() => api<{ texto: string }>("/estilo"))
-            .then((r) => setStyle(r.texto))
-        }
-      >
-        Voltar ao padrão
-      </button>
-    </>
+      <section className="space-y-2">
+        <h3 className="text-base font-semibold">Compartilhamento de tela</h3>
+        <p className="max-w-[68ch] text-sm leading-relaxed">
+          {protection ||
+            "As janelas pedem ao sistema para ficar fora de capturas, mas isso não é garantido em todo app. Compartilhe uma janela, não a tela inteira."}
+        </p>
+      </section>
+      <section className="space-y-2">
+        <h3 className="text-base font-semibold">Estilo das respostas</h3>
+        <p className="max-w-[68ch] text-sm text-muted-foreground">
+          É o bloco de voz das respostas de entrevista; o padrão é o seu VOICE_RULES original. Nas reuniões
+          vale o prompt de reunião original. Antes de adotar uma mudança, compare com a versão anterior (veja
+          evals/ no README).
+        </p>
+        <Textarea
+          className="min-h-[240px] font-mono text-[13px]"
+          value={style}
+          onChange={(e) => setStyle(e.target.value)}
+          aria-label="Estilo"
+        />
+        <div className="flex gap-2">
+          <Button
+            onClick={() =>
+              void api("/estilo", { method: "PUT", body: JSON.stringify({ texto: style }) }).then(() =>
+                setMsg("Estilo salvo."),
+              )
+            }
+          >
+            Salvar estilo
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              void api("/estilo", { method: "DELETE" })
+                .then(() => api<{ texto: string }>("/estilo"))
+                .then((r) => setStyle(r.texto))
+            }
+          >
+            Voltar ao padrão
+          </Button>
+        </div>
+      </section>
+    </Page>
   );
 }

@@ -111,3 +111,14 @@ Registro das escolhas feitas sem pedir aprovação, com o motivo. Mude à vontad
   atalho ⌃⌘H para esconder o overlay e orienta a compartilhar uma janela, não a tela inteira.
 - O updater do Tauri não foi configurado: precisa de uma chave de assinatura e de um lugar para
   publicar as versões, e essa decisão é do usuário (veja `TASKS.md`).
+
+## Design
+- Componentes do **shadcn/ui** (repositório oficial `shadcn-ui/ui`, registro `new-york-v4`, copiados
+  para `app/src/components/ui`) com Tailwind CSS v4. O site do registro estava bloqueado na rede
+  usada para construir, então os componentes vieram direto do repositório no GitHub.
+- Identidade própria do Sottova (de *sottovoce*): azul-tinta `#1B2233`, papel frio `#F6F7F9`, névoa
+  `#E3E6EC`, ameixa `#7A4E8C` como único destaque e carmim `#C8324A` só no indicador de captura.
+  A fala sugerida é o único elemento com voz própria: Source Serif 4, grande, com uma linha de deixa
+  à esquerda, como um roteiro. O resto usa Hanken Grotesk, pequeno e quieto. As fontes vão
+  embutidas (pacotes @fontsource), sem depender de internet.
+- Tema claro e escuro seguem o sistema.

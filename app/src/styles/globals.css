@@ -1,0 +1,164 @@
+/* Tema do Sottova sobre o shadcn/ui (Tailwind v4).
+   Paleta: azul-tinta, papel frio, névoa, ameixa (destaque) e carmim (só "ouvindo").
+   Tipos: Source Serif 4 para a fala sugerida; Hanken Grotesk para o resto. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/hanken-grotesk";
+@import "@fontsource-variable/source-serif-4";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-script: "Source Serif 4 Variable", ui-serif, Georgia, serif;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-cue: var(--cue);
+  --color-live: var(--live);
+  --color-caution: var(--caution);
+}
+
+:root {
+  --radius: 0.5rem;
+  --background: #f6f7f9; /* papel frio */
+  --foreground: #1b2233; /* azul-tinta */
+  --card: #ffffff;
+  --card-foreground: #1b2233;
+  --popover: #ffffff;
+  --popover-foreground: #1b2233;
+  --primary: #1b2233;
+  --primary-foreground: #f6f7f9;
+  --secondary: #eceef2;
+  --secondary-foreground: #1b2233;
+  --muted: #eceef2;
+  --muted-foreground: #5d6577;
+  --accent: #eee8f1;
+  --accent-foreground: #4f2f5d;
+  --destructive: #b4232f;
+  --destructive-foreground: #ffffff;
+  --border: #e3e6ec; /* névoa */
+  --input: #d7dbe3;
+  --ring: #7a4e8c;
+  --cue: #7a4e8c; /* ameixa: a linha de deixa e o que está ativo */
+  --live: #c8324a; /* carmim: só o indicador de captura */
+  --caution: #8a5a00;
+}
+
+.dark {
+  --background: #151925;
+  --foreground: #e8ebf2;
+  --card: #1c2231;
+  --card-foreground: #e8ebf2;
+  --popover: #1c2231;
+  --popover-foreground: #e8ebf2;
+  --primary: #e8ebf2;
+  --primary-foreground: #151925;
+  --secondary: #252c3d;
+  --secondary-foreground: #e8ebf2;
+  --muted: #252c3d;
+  --muted-foreground: #9aa3b6;
+  --accent: #33283d;
+  --accent-foreground: #e6d4ee;
+  --destructive: #f0646f;
+  --destructive-foreground: #151925;
+  --border: #2a3142;
+  --input: #343c50;
+  --ring: #b48ac6;
+  --cue: #b48ac6;
+  --live: #ff5b73;
+  --caution: #e3ad4f;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 14px;
+  }
+  body.is-overlay {
+    background: transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@layer components {
+  /* A fala sugerida: o único elemento com voz própria. */
+  .script {
+    font-family: var(--font-script);
+    font-size: 1.22rem;
+    line-height: 1.55;
+    font-optical-sizing: auto;
+    white-space: pre-wrap;
+    max-width: 62ch;
+  }
+  .caret::after {
+    content: "▍";
+    color: var(--cue);
+    animation: blink 1s steps(2) infinite;
+  }
+  .live-dot {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  .markdown p {
+    margin: 0.4rem 0;
+  }
+  .markdown ul {
+    list-style: disc;
+    padding-left: 1.2rem;
+  }
+  .markdown ol {
+    list-style: decimal;
+    padding-left: 1.2rem;
+  }
+  .markdown code {
+    @apply rounded bg-muted px-1 py-0.5 text-[0.85em];
+  }
+  .markdown pre {
+    @apply my-2 overflow-x-auto rounded-md bg-muted p-3;
+  }
+  .markdown a {
+    @apply text-cue underline underline-offset-2;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
