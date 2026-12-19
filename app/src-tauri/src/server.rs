@@ -92,7 +92,7 @@ fn keep_or_new_port(current: u16) -> u16 {
 
 /// Saída do servidor vai para ~/Documents/Sottova/servidor.log (zerado a cada abertura do app).
 fn open_log(truncate: bool) -> Option<(PathBuf, std::fs::File)> {
-    let home = std::env::var_os("MEETPILOT_HOME")
+    let home = std::env::var_os("SOTTOVA_HOME")
         .map(PathBuf::from)
         .or_else(|| {
             std::env::var_os("HOME")
@@ -130,7 +130,7 @@ pub fn backoff(attempt: u32) -> Duration {
 }
 
 fn find_uv() -> Option<PathBuf> {
-    if let Ok(p) = std::env::var("MEETPILOT_UV") {
+    if let Ok(p) = std::env::var("SOTTOVA_UV") {
         return Some(PathBuf::from(p));
     }
     let home = std::env::var_os("HOME")
@@ -150,21 +150,21 @@ fn find_uv() -> Option<PathBuf> {
 
 /// Servidor embutido (sidecar gerado por server/build_sidecar.sh): fica ao lado do executável.
 fn sidecar() -> Option<PathBuf> {
-    if let Ok(p) = std::env::var("MEETPILOT_SERVER_BIN") {
+    if let Ok(p) = std::env::var("SOTTOVA_SERVER_BIN") {
         return Some(PathBuf::from(p));
     }
     let exe = std::env::current_exe().ok()?;
     let name = if cfg!(windows) {
-        "meetpilot-server.exe"
+        "sottova-server.exe"
     } else {
-        "meetpilot-server"
+        "sottova-server"
     };
     let path = exe.parent()?.join(name);
     path.is_file().then_some(path)
 }
 
 fn server_dir(app: &AppHandle) -> Option<PathBuf> {
-    if let Ok(p) = std::env::var("MEETPILOT_SERVER_DIR") {
+    if let Ok(p) = std::env::var("SOTTOVA_SERVER_DIR") {
         return Some(PathBuf::from(p));
     }
     let dev = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../server");
@@ -206,9 +206,7 @@ pub async fn supervise(app: AppHandle, state: Arc<ServerState>) {
             Command::new(bin)
         } else if let (Some(uv), Some(dir)) = (find_uv(), server_dir(&app)) {
             let mut c = Command::new(uv);
-            c.args(["run", "--project"])
-                .arg(&dir)
-                .arg("meetpilot-server");
+            c.args(["run", "--project"]).arg(&dir).arg("sottova-server");
             if let Ok(v) = app.path().app_data_dir().map(|d| d.join("server-venv")) {
                 // a pasta de recursos do app é só leitura; o ambiente Python fica nos dados do app
                 c.env("UV_PROJECT_ENVIRONMENT", v);
@@ -223,10 +221,10 @@ pub async fn supervise(app: AppHandle, state: Arc<ServerState>) {
             attempt += 1;
             continue;
         };
-        cmd.env("MEETPILOT_PORT", info.port.to_string())
-            .env("MEETPILOT_TOKEN", &info.token)
+        cmd.env("SOTTOVA_PORT", info.port.to_string())
+            .env("SOTTOVA_TOKEN", &info.token)
             // o servidor se desliga sozinho se este processo morrer (nem todo kill chega ao filho)
-            .env("MEETPILOT_PARENT_PID", std::process::id().to_string())
+            .env("SOTTOVA_PARENT_PID", std::process::id().to_string())
             .kill_on_drop(true);
         let log = open_log(first);
         first = false;

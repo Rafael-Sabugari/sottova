@@ -5,14 +5,14 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from meetpilot_server.api import create_app
-from meetpilot_server.brain.memory import MemoryStore
-from meetpilot_server.config import load_settings, parse_env_file
-from meetpilot_server.db import MIGRATIONS, Database
-from meetpilot_server.services import Services
-from meetpilot_server.session import LiveSession, SessionConfig
+from sottova_server.api import create_app
+from sottova_server.brain.memory import MemoryStore
+from sottova_server.config import load_settings, parse_env_file
+from sottova_server.db import MIGRATIONS, Database
+from sottova_server.services import Services
+from sottova_server.session import LiveSession, SessionConfig
 
-H = {"X-MeetPilot-Token": "segredo-de-teste"}
+H = {"X-Sottova-Token": "segredo-de-teste"}
 
 
 class Clock:
@@ -148,7 +148,7 @@ def test_memory_search_and_strong_match() -> None:
 def test_env_file_and_redaction(tmp_path: Any) -> None:
     env = tmp_path / "chaves.env"
     env.write_text(
-        '# comentário\nANTHROPIC_API_KEY="sk-ant-xyz"\nexport DEEPGRAM_API_KEY=dg123\nMEETPILOT_GUARDAR_AUDIO=sim\n'
+        '# comentário\nANTHROPIC_API_KEY="sk-ant-xyz"\nexport DEEPGRAM_API_KEY=dg123\nSOTTOVA_GUARDAR_AUDIO=sim\n'
     )
     assert parse_env_file(env)["DEEPGRAM_API_KEY"] == "dg123"
     s = load_settings(env_file=env, data_dir=tmp_path)
@@ -162,7 +162,7 @@ def test_api_requires_token(services: Services) -> None:
     c = TestClient(create_app(services))
     assert c.get("/health").status_code == 200
     assert c.get("/perfil").status_code == 401
-    assert c.get("/perfil", headers={"X-MeetPilot-Token": "errado"}).status_code == 401
+    assert c.get("/perfil", headers={"X-Sottova-Token": "errado"}).status_code == 401
 
 
 def test_api_profile_style_memories(services: Services) -> None:
@@ -236,3 +236,16 @@ def test_legacy_env_file_and_aliases(tmp_path: Any) -> None:
     (tmp_path / "Sottova").mkdir()
     (tmp_path / "Sottova" / "chaves.env").write_text("ANTHROPIC_API_KEY=sk-ant-nova\n")
     assert load_settings(data_dir=tmp_path / "Sottova", legacy_env_file=legacy).anthropic_api_key == "sk-ant-nova"
+
+
+def test_old_project_names_still_work(tmp_path: Any) -> None:
+    home = tmp_path / "Sottova"
+    home.mkdir()
+    (home / "chaves.env").write_text("MEETPILOT_MODEL_ANSWER=claude-opus-5-5\nMEETPILOT_GUARDAR_AUDIO=sim\n")
+    for suffix in ("", "-wal"):
+        (home / f"meetpilot.sqlite3{suffix}").write_text("x")
+    s = load_settings(data_dir=home, legacy_env_file=None)
+    assert s.model_answer == "claude-opus-5-5" and s.store_raw_audio
+    assert s.db_path == home / "sottova.sqlite3"
+    assert (home / "sottova.sqlite3").exists() and (home / "sottova.sqlite3-wal").exists()
+    assert not (home / "meetpilot.sqlite3").exists()

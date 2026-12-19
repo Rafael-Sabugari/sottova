@@ -1,4 +1,4 @@
-# Sottova (código: MeetPilot)
+# Sottova
 
 Copiloto de reuniões, entrevistas e audiências que roda no seu computador. Ele ouve o áudio da
 chamada e mostra, só para você, num overlay flutuante: a transcrição, a pergunta detectada e uma
@@ -6,7 +6,7 @@ resposta pronta para falar. Nas reuniões, também mostra um painel ao vivo (o q
 glossário, correções). Você pode perguntar sobre a reunião (com citação do minuto) e, depois de uma
 entrevista, gerar um feedback.
 
-- **Nenhum bot entra na reunião.** O MeetPilot ouve o áudio do seu computador (o que os outros falam)
+- **Nenhum bot entra na reunião.** O Sottova ouve o áudio do seu computador (o que os outros falam)
   e o seu microfone. Não usa link, convite nem API do Zoom, Meet ou Teams.
 - **A captura só começa quando você clica em "Iniciar e ouvir"**, com indicador visível e botões de
   pausar e parar.
@@ -31,8 +31,8 @@ entrevista, gerar um feedback.
 | Pasta | O que tem |
 |---|---|
 | `server/` | FastAPI, SQLite com migrações, pipeline ao vivo, provedores (`LLMProvider`, `STTProvider`, `Translator`), prompts |
-| `server/src/meetpilot_server/prompts/originais.json` | Os prompts e regex originais do copiloto, gerados por `scripts/dump_prompts.js` a partir dos módulos de `material_tecnico/prompts` |
-| `scripts/dump_prompts.js` | Regenera `originais.json`: `node scripts/dump_prompts.js <pasta prompts> server/src/meetpilot_server/prompts/originais.json` |
+| `server/src/sottova_server/prompts/originais.json` | Os prompts e regex originais do copiloto, gerados por `scripts/dump_prompts.js` a partir dos módulos de `material_tecnico/prompts` |
+| `scripts/dump_prompts.js` | Regenera `originais.json`: `node scripts/dump_prompts.js <pasta prompts> server/src/sottova_server/prompts/originais.json` |
 | `app/` | Tauri 2 + React + TypeScript + Vite, com [shadcn/ui](https://github.com/shadcn-ui/ui) + Tailwind v4 (componentes em `app/src/components/ui`, tema em `app/src/styles/globals.css`) |
 | `app/src-tauri/` | Rust: supervisor do servidor, captura, overlay protegido, atalho global, bandeja |
 | `app/native/macos/` | Helper de áudio em Swift |
@@ -66,7 +66,7 @@ digitar o que o outro lado disse, e o resto do fluxo (detecção, resposta, resu
 Só o servidor, para testar pela API:
 
 ```bash
-cd server && MEETPILOT_TOKEN=teste uv run meetpilot-server   # http://127.0.0.1:8765
+cd server && SOTTOVA_TOKEN=teste uv run sottova-server   # http://127.0.0.1:8765
 ```
 
 ## Testes

@@ -13,7 +13,7 @@ from typing import Any, Protocol
 
 from ..db import Database
 
-log = logging.getLogger("meetpilot.brain")
+log = logging.getLogger("sottova.brain")
 
 _STOP = {
     "a",

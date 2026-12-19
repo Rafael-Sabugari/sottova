@@ -1,4 +1,4 @@
-"""Ponto de entrada: `meetpilot-server` (ou `uv run meetpilot-server`)."""
+"""Ponto de entrada: `sottova-server` (ou `uv run sottova-server`)."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def watch_parent(pid: int, interval: float = 2.0) -> threading.Thread:
     def loop() -> None:
         while parent_alive(pid):
             time.sleep(interval)
-        logging.getLogger("meetpilot").warning("app encerrado; desligando o servidor")
+        logging.getLogger("sottova").warning("app encerrado; desligando o servidor")
         os._exit(0)
 
     t = threading.Thread(target=loop, name="watch-parent", daemon=True)
@@ -68,7 +68,7 @@ def run() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     for handler in logging.getLogger().handlers:
         handler.addFilter(_NoSecrets())
-    parent = os.environ.get("MEETPILOT_PARENT_PID")
+    parent = os.environ.get("SOTTOVA_PARENT_PID")
     if parent and parent.isdigit():
         watch_parent(int(parent))
     settings = load_settings()

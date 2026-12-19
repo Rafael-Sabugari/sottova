@@ -4,8 +4,8 @@ from typing import Any
 
 import pytest
 
-from meetpilot_server.copilot import SectionStream, parse_sections, stream_answer
-from meetpilot_server.prompts.builder import (
+from sottova_server.copilot import SectionStream, parse_sections, stream_answer
+from sottova_server.prompts.builder import (
     PromptInput,
     answer_budget,
     build_system,
@@ -13,11 +13,11 @@ from meetpilot_server.prompts.builder import (
     default_style,
     load_style,
 )
-from meetpilot_server.prompts.modes import SUBMODES
-from meetpilot_server.prompts.originais import data
-from meetpilot_server.providers.base import LLMEvent, LLMRequest, ProviderError
-from meetpilot_server.providers.fake import ScriptedLLM
-from meetpilot_server.providers.resilient import ResilientLLM
+from sottova_server.prompts.modes import SUBMODES
+from sottova_server.prompts.originais import data
+from sottova_server.providers.base import LLMEvent, LLMRequest, ProviderError
+from sottova_server.providers.fake import ScriptedLLM
+from sottova_server.providers.resilient import ResilientLLM
 
 SECTIONS = (
     "ANSWER\nO before roda antes de gravar.\nO after roda depois.\n\n"
@@ -27,7 +27,7 @@ SECTIONS = (
 
 # ---- fidelidade aos prompts originais ------------------------------------------------------
 def test_interview_system_is_original_plus_spec_rules() -> None:
-    from meetpilot_server.prompts.acrescimos import INTERVIEW_SPEC_RULES
+    from sottova_server.prompts.acrescimos import INTERVIEW_SPEC_RULES
 
     inp = PromptInput(mode="entrevista", submode="tecnica", language="pt", question="?")
     original = data()["interview"]["system_prompt"].replace(

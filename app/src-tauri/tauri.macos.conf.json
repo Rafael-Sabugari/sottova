@@ -1,8 +1,8 @@
 {
   "bundle": {
     "externalBin": [
-      "binaries/meetpilot-audio",
-      "binaries/meetpilot-server"
+      "binaries/sottova-audio",
+      "binaries/sottova-server"
     ],
     "macOS": {
       "signingIdentity": "-",

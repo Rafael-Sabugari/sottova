@@ -15,11 +15,11 @@ from pathlib import Path
 DEFAULT_HOME = Path.home() / "Documents" / "Sottova"
 LEGACY_ENV_FILE = Path.home() / "Documents" / "MeetPilot" / "chaves.env"
 
-# nomes alternativos aceitos (o chaves.env antigo usa o prefixo MEETPILOT_)
+# nomes alternativos aceitos (o chaves.env antigo usa o prefixo SOTTOVA_)
 ALIASES: dict[str, tuple[str, ...]] = {
     "ANTHROPIC_API_KEY": ("MEETPILOT_ANTHROPIC_API_KEY",),
     "DEEPGRAM_API_KEY": ("MEETPILOT_DEEPGRAM_API_KEY",),
-    "MEETPILOT_MODEL_ANSWER": ("MEETPILOT_ANTHROPIC_ANSWER_MODEL",),
+    "SOTTOVA_MODEL_ANSWER": ("MEETPILOT_ANTHROPIC_ANSWER_MODEL",),
 }
 
 
@@ -61,7 +61,15 @@ class Settings:
 
     @property
     def db_path(self) -> Path:
-        return self.data_dir / "meetpilot.sqlite3"
+        path = self.data_dir / "sottova.sqlite3"
+        old = self.data_dir / "meetpilot.sqlite3"
+        if not path.exists() and old.exists():
+            # banco do nome antigo do projeto: renomeia junto com os arquivos -wal/-shm
+            for suffix in ("", "-wal", "-shm"):
+                src = old.with_name(old.name + suffix)
+                if src.exists():
+                    src.rename(path.with_name(path.name + suffix))
+        return path
 
     @property
     def style_path(self) -> Path:
@@ -89,14 +97,18 @@ def _truthy(value: str | None) -> bool:
 def load_settings(
     env_file: Path | None = None, data_dir: Path | None = None, legacy_env_file: Path | None = LEGACY_ENV_FILE
 ) -> Settings:
-    data = data_dir or Path(os.environ.get("MEETPILOT_HOME", DEFAULT_HOME))
-    file_path = env_file or Path(os.environ.get("MEETPILOT_ENV_FILE", data / "chaves.env"))
+    data = data_dir or Path(os.environ.get("SOTTOVA_HOME", DEFAULT_HOME))
+    file_path = env_file or Path(os.environ.get("SOTTOVA_ENV_FILE", data / "chaves.env"))
     if not file_path.is_file() and legacy_env_file is not None and env_file is None:
         file_path = legacy_env_file
     file_values = parse_env_file(file_path)
 
     def get(key: str, default: str | None = None) -> str | None:
-        for name in (key, *ALIASES.get(key, ())):
+        names = [key, *ALIASES.get(key, ())]
+        if key.startswith("SOTTOVA_"):
+            # nome antigo do projeto (MeetPilot): MEETPILOT_X continua valendo
+            names.append("MEETPILOT_" + key.removeprefix("SOTTOVA_"))
+        for name in names:
             value = os.environ.get(name) or file_values.get(name)
             if value:
                 return value
@@ -106,14 +118,14 @@ def load_settings(
         data_dir=data,
         anthropic_api_key=get("ANTHROPIC_API_KEY"),
         deepgram_api_key=get("DEEPGRAM_API_KEY"),
-        model_answer=get("MEETPILOT_MODEL_ANSWER", "claude-sonnet-5-5") or "claude-sonnet-5-5",
-        model_fast=get("MEETPILOT_MODEL_FAST", "claude-haiku-5-5") or "claude-haiku-5-5",
-        model_answer_fallback=get("MEETPILOT_MODEL_FALLBACK", "claude-haiku-5-5") or "claude-haiku-5-5",
-        stt_provider=get("MEETPILOT_STT", "deepgram") or "deepgram",
-        deepgram_model=get("MEETPILOT_DEEPGRAM_MODEL", "nova-3") or "nova-3",
-        store_raw_audio=_truthy(get("MEETPILOT_GUARDAR_AUDIO")),
+        model_answer=get("SOTTOVA_MODEL_ANSWER", "claude-sonnet-5-5") or "claude-sonnet-5-5",
+        model_fast=get("SOTTOVA_MODEL_FAST", "claude-haiku-5-5") or "claude-haiku-5-5",
+        model_answer_fallback=get("SOTTOVA_MODEL_FALLBACK", "claude-haiku-5-5") or "claude-haiku-5-5",
+        stt_provider=get("SOTTOVA_STT", "deepgram") or "deepgram",
+        deepgram_model=get("SOTTOVA_DEEPGRAM_MODEL", "nova-3") or "nova-3",
+        store_raw_audio=_truthy(get("SOTTOVA_GUARDAR_AUDIO")),
         host="127.0.0.1",
-        port=int(get("MEETPILOT_PORT", "8765") or 8765),
-        auth_token=get("MEETPILOT_TOKEN"),
+        port=int(get("SOTTOVA_PORT", "8765") or 8765),
+        auth_token=get("SOTTOVA_TOKEN"),
         env_file=file_path if file_path.is_file() else None,
     )

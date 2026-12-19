@@ -5,7 +5,7 @@ Segue a orquestração do módulo original `interview-feedback/generator`:
 2. em paralelo: visão geral (obrigatória), competências e comunicação (opcionais) e
    as perguntas em lotes de 2 (um lote com falha não derruba os outros).
 Os prompts do original são montados no servidor dele e não vieram no material;
-os daqui são do MeetPilot. O candidato é sempre o canal "Você".
+os daqui são do Sottova. O candidato é sempre o canal "Você".
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from typing import Any
 from .prompts.builder import LANGUAGE_NAMES
 from .providers.base import LLMProvider, LLMRequest, ProviderError
 
-log = logging.getLogger("meetpilot.feedback")
+log = logging.getLogger("sottova.feedback")
 QUESTIONS_PER_BATCH = 2
 MAX_CONTEXT_CHARS = 8000
 

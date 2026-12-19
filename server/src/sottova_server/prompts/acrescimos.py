@@ -1,4 +1,4 @@
-"""Acréscimos do MeetPilot aos prompts originais, pedidos pela especificação.
+"""Acréscimos do Sottova aos prompts originais, pedidos pela especificação.
 
 Ficam separados dos originais (originais.json) e entram no fim do prompt de
 entrevista, antes do template do submodo. Em inglês, como o resto do prompt.

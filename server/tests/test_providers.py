@@ -1,10 +1,10 @@
 import json
 from urllib.parse import parse_qs
 
-from meetpilot_server.providers.anthropic_llm import AnthropicLLM
-from meetpilot_server.providers.base import LLMRequest, ToolSpec
-from meetpilot_server.providers.deepgram_stt import build_query, parse_message
-from meetpilot_server.providers.whisper_stt import rms
+from sottova_server.providers.anthropic_llm import AnthropicLLM
+from sottova_server.providers.base import LLMRequest, ToolSpec
+from sottova_server.providers.deepgram_stt import build_query, parse_message
+from sottova_server.providers.whisper_stt import rms
 
 ANSWER_TOOL = ToolSpec("responder", "teste", {"type": "object", "properties": {}})
 
@@ -56,7 +56,7 @@ def test_parent_watch_detects_dead_process() -> None:
     import os
     import subprocess
 
-    from meetpilot_server.main import parent_alive
+    from sottova_server.main import parent_alive
 
     assert parent_alive(os.getpid())
     p = subprocess.Popen(["true"])
@@ -68,7 +68,7 @@ def test_describe_error_and_proxy_redaction(monkeypatch: object) -> None:
     import socket
     import urllib.request
 
-    from meetpilot_server.diagnostics import describe_error, system_proxies
+    from sottova_server.diagnostics import describe_error, system_proxies
 
     msg = describe_error(socket.gaierror(8, "nodename nor servname provided, or not known"))
     assert msg.startswith("DNS não resolveu") and "nodename" in msg
@@ -80,7 +80,7 @@ def test_describe_error_and_proxy_redaction(monkeypatch: object) -> None:
 async def test_diagnostics_reports_dns_failure(monkeypatch: object) -> None:
     import socket
 
-    from meetpilot_server import diagnostics
+    from sottova_server import diagnostics
 
     def fail(*a: object, **k: object) -> None:
         raise socket.gaierror(8, "nodename nor servname provided")

@@ -9,7 +9,7 @@ from dataclasses import replace
 
 from .base import LLMEvent, LLMProvider, LLMRequest, LLMResult, ProviderError
 
-log = logging.getLogger("meetpilot.providers")
+log = logging.getLogger("sottova.providers")
 
 
 class ResilientLLM:

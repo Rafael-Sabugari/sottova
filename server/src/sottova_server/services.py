@@ -15,7 +15,7 @@ from .providers.base import LLMProvider, ProviderError, STTProvider, Translator
 from .providers.fake import ManualSTT
 from .providers.resilient import ResilientLLM
 
-log = logging.getLogger("meetpilot")
+log = logging.getLogger("sottova")
 
 
 class MissingKeyLLM:

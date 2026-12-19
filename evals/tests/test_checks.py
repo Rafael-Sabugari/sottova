@@ -73,8 +73,8 @@ def test_generate_and_pairwise_with_fake_models() -> None:
 
     import run
 
-    from meetpilot_server.prompts.builder import default_style
-    from meetpilot_server.providers.fake import ScriptedLLM
+    from sottova_server.prompts.builder import default_style
+    from sottova_server.providers.fake import ScriptedLLM
 
     answer = ScriptedLLM(
         lambda r: "ANSWER\nO before roda antes de gravar. O after roda depois.\n\nKEY POINTS\n- before — antes"

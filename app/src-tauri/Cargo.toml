@@ -1,12 +1,12 @@
 [package]
-name = "meetpilot"
+name = "sottova"
 version = "0.1.0"
-description = "MeetPilot — copiloto de reuniões e entrevistas"
+description = "Sottova — copiloto de reuniões e entrevistas"
 edition = "2021"
 rust-version = "1.80"
 
 [lib]
-name = "meetpilot_lib"
+name = "sottova_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

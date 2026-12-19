@@ -7,13 +7,13 @@ from typing import Any
 
 import pytest
 
-from meetpilot_server.brain.memory import MemoryStore
-from meetpilot_server.config import Settings
-from meetpilot_server.db import Database
-from meetpilot_server.fast_tasks import LLMTranslator
-from meetpilot_server.providers.base import LLMRequest
-from meetpilot_server.providers.fake import ManualSTT, ScriptedLLM
-from meetpilot_server.services import Services
+from sottova_server.brain.memory import MemoryStore
+from sottova_server.config import Settings
+from sottova_server.db import Database
+from sottova_server.fast_tasks import LLMTranslator
+from sottova_server.providers.base import LLMRequest
+from sottova_server.providers.fake import ManualSTT, ScriptedLLM
+from sottova_server.services import Services
 
 
 def default_responder(req: LLMRequest) -> str | dict[str, Any]:

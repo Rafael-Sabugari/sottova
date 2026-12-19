@@ -1,4 +1,4 @@
-"""Extensões do MeetPilot à detecção original.
+"""Extensões do Sottova à detecção original.
 
 O app original confirma na nuvem o que a regex local não pega; o prompt desse
 classificador fica no servidor dele e não veio no material. Para os exemplos da

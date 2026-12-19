@@ -1,4 +1,4 @@
-// meetpilot-audio — captura de áudio do MeetPilot no macOS.
+// sottova-audio — captura de áudio do Sottova no macOS.
 //
 // Áudio do sistema (o que os outros falam): ScreenCaptureKit, canal 0 ("Eles").
 // Microfone (o que você fala): AVAudioEngine, canal 1 ("Você").
@@ -17,7 +17,7 @@ setvbuf(stderr, nil, _IONBF, 0)
 signal(SIGPIPE, SIG_IGN)
 
 func log(_ message: String) {
-    FileHandle.standardError.write(("[meetpilot-audio] " + message + "\n").data(using: .utf8)!)
+    FileHandle.standardError.write(("[sottova-audio] " + message + "\n").data(using: .utf8)!)
 }
 
 // MARK: - saída
@@ -103,12 +103,12 @@ func pcmBuffer(from sampleBuffer: CMSampleBuffer) -> AVAudioPCMBuffer? {
 final class SystemAudio: NSObject, SCStreamOutput, SCStreamDelegate {
     private var stream: SCStream?
     private let converter = Converter(channel: 0)
-    private let queue = DispatchQueue(label: "meetpilot.system-audio")
+    private let queue = DispatchQueue(label: "sottova.system-audio")
 
     func start() async throws {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let display = content.displays.first else {
-            throw NSError(domain: "meetpilot", code: 1, userInfo: [NSLocalizedDescriptionKey: "nenhum monitor"])
+            throw NSError(domain: "sottova", code: 1, userInfo: [NSLocalizedDescriptionKey: "nenhum monitor"])
         }
         let filter = SCContentFilter(display: display, excludingApplications: [], exceptingWindows: [])
         let config = SCStreamConfiguration()
@@ -168,7 +168,7 @@ Task {
         do {
             try await system.start()
         } catch {
-            log("sem áudio do sistema (dê permissão de Gravação de Tela ao MeetPilot): \(error.localizedDescription)")
+            log("sem áudio do sistema (dê permissão de Gravação de Tela ao Sottova): \(error.localizedDescription)")
         }
     }
     if !arguments.contains("--sem-microfone") {

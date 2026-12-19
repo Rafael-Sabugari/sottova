@@ -1,5 +1,5 @@
 {
   "bundle": {
-    "externalBin": ["binaries/meetpilot-server"]
+    "externalBin": ["binaries/sottova-server"]
   }
 }

@@ -5,7 +5,7 @@ Registro das escolhas feitas sem pedir aprovação, com o motivo. Mude à vontad
 ## Prompts do copiloto
 - O copiloto usa os **prompts originais do autor** (material_tecnico/prompts), sem reescrita.
   `scripts/dump_prompts.js` executa os módulos originais num sandbox e grava os textos e regex em
-  `server/src/meetpilot_server/prompts/originais.json`. Para atualizar os prompts, edite os módulos
+  `server/src/sottova_server/prompts/originais.json`. Para atualizar os prompts, edite os módulos
   originais e rode o script de novo.
 - Os testes garantem que o prompt de sistema da entrevista e o turno do usuário saem **idênticos** ao
   que `buildTechnicalInterviewSystemPrompt` e `buildCopilotPrompt` geram.
@@ -24,7 +24,7 @@ Registro das escolhas feitas sem pedir aprovação, com o motivo. Mude à vontad
     com sinal de pergunta que a regex local não pegou vai para o modelo rápido confirmar. Em
     `live/extensoes.py` há poucos padrões em português a mais ("Fala de você.", "Me conta…",
     "consegue me ouvir bem?"), separados dos originais.
-  - O bloco `[APPROVED ANSWERS]` (respostas com 👍) é acréscimo do MeetPilot, pedido pela
+  - O bloco `[APPROVED ANSWERS]` (respostas com 👍) é acréscimo do Sottova, pedido pela
     especificação.
   - O teto de tokens é maior que os 480 e 360 originais, porque o raciocínio adaptativo dos modelos
     atuais conta no mesmo teto. A temperatura de 0,3 não é enviada: a documentação não garante
@@ -42,10 +42,10 @@ Registro das escolhas feitas sem pedir aprovação, com o motivo. Mude à vontad
   `[CASE DOCUMENTS — primary source; reference and quote them]` e devem ser citados. Nos outros
   modos, os documentos da reunião entram junto do perfil, em `[USER BACKGROUND]`.
 - **Feedback pós-entrevista**: os prompts do original são montados no servidor dele e não vieram no
-  material. O MeetPilot segue a orquestração original: esboço; depois, em paralelo, visão geral
+  material. O Sottova segue a orquestração original: esboço; depois, em paralelo, visão geral
   (obrigatória), competências e comunicação (opcionais) e perguntas em lotes de 2, sem que um lote
   com falha derrube os outros. Os prompts são próprios (`feedback.py`). O candidato é o canal "Você".
-  As medidas de fala são simples (palavras por minuto e parcela da fala), porque o MeetPilot não tem
+  As medidas de fala são simples (palavras por minuto e parcela da fala), porque o Sottova não tem
   os tempos por palavra.
 - Os prompts de resumo e de análise de tela do original também ficam no servidor dele, então o
   resumo final usa um prompt próprio.
@@ -98,7 +98,7 @@ Registro das escolhas feitas sem pedir aprovação, com o motivo. Mude à vontad
   termos da pergunta ou tiver cosseno de 0,62 ou mais.
 
 ## Empacotamento
-- O servidor vai embutido no app como executável único (PyInstaller, sidecar `meetpilot-server`).
+- O servidor vai embutido no app como executável único (PyInstaller, sidecar `sottova-server`).
   O app usa esse executável; só em desenvolvimento, sem ele, cai para `uv run`.
 - O CI publica o `.dmg` de cada build na branch `builds` (sobrescrita a cada vez), para dar para
   baixar por git quando o download de artefatos não estiver disponível.

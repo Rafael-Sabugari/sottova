@@ -1,4 +1,4 @@
-//! Processo principal do MeetPilot (Tauri 2).
+//! Processo principal do Sottova (Tauri 2).
 
 mod capture;
 mod server;
@@ -19,7 +19,7 @@ struct AppState {
     capture: Mutex<CaptureManager>,
 }
 
-const TRAY_ID: &str = "meetpilot-tray";
+const TRAY_ID: &str = "sottova-tray";
 
 fn update_tray(app: &AppHandle, status: &CaptureStatus) {
     if let Some(tray) = app.tray_by_id(TRAY_ID) {

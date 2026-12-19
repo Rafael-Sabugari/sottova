@@ -8,14 +8,14 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from meetpilot_server import feedback, meeting_chat, panel
-from meetpilot_server.api import create_app
-from meetpilot_server.prompts.originais import data
-from meetpilot_server.providers.base import LLMRequest
-from meetpilot_server.services import Services
-from meetpilot_server.session import LiveSession, SessionConfig
+from sottova_server import feedback, meeting_chat, panel
+from sottova_server.api import create_app
+from sottova_server.prompts.originais import data
+from sottova_server.providers.base import LLMRequest
+from sottova_server.services import Services
+from sottova_server.session import LiveSession, SessionConfig
 
-H = {"X-MeetPilot-Token": "segredo-de-teste"}
+H = {"X-Sottova-Token": "segredo-de-teste"}
 PANEL = (
     "[SAY]\nPodemos fechar o escopo do Pix hoje.\n[SAID]\n- Integração do Pix\n[CHECK]\n"
     "[ACTIONS]\n- Ana | revisar contrato\n- ? | marcar reunião\n[GLOSSARY]\n- DICT | diretório de chaves Pix\n"
@@ -123,7 +123,7 @@ def _feedback_responder(req: LLMRequest) -> str:
 
 
 async def test_feedback_structure_and_partial_failure() -> None:
-    from meetpilot_server.providers.fake import ScriptedLLM
+    from sottova_server.providers.fake import ScriptedLLM
 
     segs = [
         {

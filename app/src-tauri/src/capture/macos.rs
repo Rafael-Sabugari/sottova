@@ -1,4 +1,4 @@
-//! macOS: lê o helper Swift `meetpilot-audio` (ver native/macos).
+//! macOS: lê o helper Swift `sottova-audio` (ver native/macos).
 //!
 //! Protocolo na saída padrão do helper, repetido:
 //!   [canal: u8][tamanho: u32 little-endian][PCM s16le mono 16 kHz]
@@ -18,7 +18,7 @@ pub struct SwiftHelper {
 }
 
 fn helper_path() -> anyhow::Result<PathBuf> {
-    if let Ok(p) = std::env::var("MEETPILOT_AUDIO_HELPER") {
+    if let Ok(p) = std::env::var("SOTTOVA_AUDIO_HELPER") {
         return Ok(PathBuf::from(p));
     }
     // sidecar do Tauri: fica ao lado do executável dentro do .app
@@ -26,12 +26,12 @@ fn helper_path() -> anyhow::Result<PathBuf> {
     let dir = exe
         .parent()
         .ok_or_else(|| anyhow::anyhow!("sem pasta do executável"))?;
-    let candidate = dir.join("meetpilot-audio");
+    let candidate = dir.join("sottova-audio");
     if candidate.is_file() {
         return Ok(candidate);
     }
     let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../native/macos/.build/release/meetpilot-audio");
+        .join("../native/macos/.build/release/sottova-audio");
     anyhow::ensure!(
         dev.is_file(),
         "helper de áudio não encontrado; rode native/macos/build.sh"

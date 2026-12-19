@@ -732,7 +732,7 @@ wheels = [
 ]
 
 [[package]]
-name = "meetpilot-server"
+name = "sottova-server"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

@@ -1,15 +1,15 @@
 import pytest
 
-from meetpilot_server.live.cleanup import clean_segment, collapse_repetitions
-from meetpilot_server.live.questions import (
+from sottova_server.live.cleanup import clean_segment, collapse_repetitions
+from sottova_server.live.questions import (
     extract_question,
     is_small_talk_only,
     split_question_parts,
     strip_small_talk,
 )
-from meetpilot_server.live.small_talk import is_small_talk
-from meetpilot_server.live.text import split_sentences
-from meetpilot_server.live.turn import TurnBuffer
+from sottova_server.live.small_talk import is_small_talk
+from sottova_server.live.text import split_sentences
+from sottova_server.live.turn import TurnBuffer
 
 
 @pytest.mark.parametrize(
@@ -60,7 +60,7 @@ def test_original_french_small_talk_still_works() -> None:
 
 
 def test_question_signal_needs_model() -> None:
-    from meetpilot_server.live.extensoes import has_question_signal
+    from sottova_server.live.extensoes import has_question_signal
 
     assert extract_question("Isso escala bem quando o volume dobra") is None
     assert has_question_signal("Como isso escala quando o volume dobra")

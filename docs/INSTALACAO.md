@@ -2,7 +2,7 @@
 
 ## macOS (13 ou mais novo)
 
-1. Abra o `.dmg` gerado pelo CI (ou por `npx tauri build`) e arraste o MeetPilot para Aplicativos.
+1. Abra o `.dmg` gerado pelo CI (ou por `npx tauri build`) e arraste o Sottova para Aplicativos.
    Sem assinatura, no primeiro uso: botão direito no app → Abrir.
 2. Crie `~/Documents/Sottova/chaves.env` (ou deixe o `~/Documents/MeetPilot/chaves.env`, que também é lido) a partir de `chaves.env.exemplo`.
 3. Na primeira reunião, o macOS pede duas permissões:

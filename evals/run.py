@@ -1,4 +1,4 @@
-"""Avaliação das respostas do MeetPilot.
+"""Avaliação das respostas do Sottova.
 
 Uso (a partir da raiz do repositório; precisa de ANTHROPIC_API_KEY em chaves.env ou no ambiente):
 
@@ -35,10 +35,10 @@ sys.path.insert(0, str(ROOT))
 
 from checks import Tally, accept_change, check_answer, wer  # noqa: E402
 
-from meetpilot_server.config import load_settings  # noqa: E402
-from meetpilot_server.copilot import stream_answer  # noqa: E402
-from meetpilot_server.prompts.builder import PromptInput, load_style  # noqa: E402
-from meetpilot_server.providers.base import LLMProvider, LLMRequest  # noqa: E402
+from sottova_server.config import load_settings  # noqa: E402
+from sottova_server.copilot import stream_answer  # noqa: E402
+from sottova_server.prompts.builder import PromptInput, load_style  # noqa: E402
+from sottova_server.providers.base import LLMProvider, LLMRequest  # noqa: E402
 
 REPORTS = ROOT / "reports"
 JUDGE_CRITERIA = ["relevancia", "fala_natural", "veracidade", "utilidade", "soa_humano"]
@@ -64,8 +64,8 @@ def persona(include_private: bool) -> str:
 
 
 def make_llms() -> tuple[LLMProvider, LLMProvider]:
-    from meetpilot_server.providers.anthropic_llm import AnthropicLLM
-    from meetpilot_server.providers.resilient import ResilientLLM
+    from sottova_server.providers.anthropic_llm import AnthropicLLM
+    from sottova_server.providers.resilient import ResilientLLM
 
     s = load_settings()
     if not s.anthropic_api_key:

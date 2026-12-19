@@ -34,11 +34,11 @@ export async function serverInfo(waitMs = 45000): Promise<ServerInfo> {
       return info;
     }
   }
-  // Desenvolvimento no navegador: servidor iniciado à mão com MEETPILOT_TOKEN.
+  // Desenvolvimento no navegador: servidor iniciado à mão com SOTTOVA_TOKEN.
   const env = import.meta.env as Record<string, string | undefined>;
   cached = {
-    port: Number(env.VITE_MEETPILOT_PORT ?? 8765),
-    token: env.VITE_MEETPILOT_TOKEN ?? "",
+    port: Number(env.VITE_SOTTOVA_PORT ?? 8765),
+    token: env.VITE_SOTTOVA_TOKEN ?? "",
     running: true,
   };
   return cached;
@@ -54,7 +54,7 @@ async function localFetch(path: string, init: RequestInit = {}): Promise<Respons
     const { port, token } = await serverInfo();
     return fetch(`http://127.0.0.1:${port}${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", "X-MeetPilot-Token": token, ...(init.headers ?? {}) },
+      headers: { "Content-Type": "application/json", "X-Sottova-Token": token, ...(init.headers ?? {}) },
     });
   };
   try {

@@ -36,7 +36,7 @@ from .prompts.modes import mode_spec, submode
 from .providers.base import ProviderError, STTEvent, STTStream
 from .services import Services
 
-log = logging.getLogger("meetpilot.session")
+log = logging.getLogger("sottova.session")
 
 SPEAKERS = ("Eles", "Você")
 SUMMARY_BATCH = 8

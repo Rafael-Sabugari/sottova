@@ -23,7 +23,7 @@ from .providers.base import ProviderError
 from .services import Services
 from .session import SPEAKERS, LiveSession, SessionConfig
 
-log = logging.getLogger("meetpilot.api")
+log = logging.getLogger("sottova.api")
 
 PROFILE_SOFT_LIMIT = 8000
 CHANNEL = {0: "Eles", 1: "Você"}
@@ -61,7 +61,7 @@ class ChatBody(BaseModel):
 
 
 def create_app(services: Services) -> FastAPI:
-    app = FastAPI(title="MeetPilot", version=__version__)
+    app = FastAPI(title="Sottova", version=__version__)
     token = services.settings.auth_token
     active: dict[str, LiveSession] = {}
     app.add_middleware(
@@ -81,8 +81,8 @@ def create_app(services: Services) -> FastAPI:
         if token and not (value and hmac.compare_digest(value, token)):
             raise HTTPException(status_code=401, detail="token inválido")
 
-    def auth(x_meetpilot_token: str | None = Header(default=None)) -> None:
-        check(x_meetpilot_token)
+    def auth(x_sottova_token: str | None = Header(default=None)) -> None:
+        check(x_sottova_token)
 
     @app.get("/health")
     async def health() -> dict[str, Any]:

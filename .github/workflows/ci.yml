@@ -89,9 +89,9 @@ jobs:
       - name: Teste do servidor dentro do app assinado
         run: |
           APP=app/src-tauri/target/release/bundle/macos/Sottova.app
-          codesign -dv --verbose=2 "$APP/Contents/MacOS/meetpilot-server" 2>&1 | grep -E "flags|Signature" || true
-          export MEETPILOT_HOME="$RUNNER_TEMP/sottova-home" MEETPILOT_PORT=8799 MEETPILOT_TOKEN=ci
-          "$APP/Contents/MacOS/meetpilot-server" > "$RUNNER_TEMP/server.log" 2>&1 &
+          codesign -dv --verbose=2 "$APP/Contents/MacOS/sottova-server" 2>&1 | grep -E "flags|Signature" || true
+          export SOTTOVA_HOME="$RUNNER_TEMP/sottova-home" SOTTOVA_PORT=8799 SOTTOVA_TOKEN=ci
+          "$APP/Contents/MacOS/sottova-server" > "$RUNNER_TEMP/server.log" 2>&1 &
           PID=$!
           for i in $(seq 1 60); do
             if curl -fs http://127.0.0.1:8799/health; then echo; echo "servidor ok"; kill $PID; exit 0; fi

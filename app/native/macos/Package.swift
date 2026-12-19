@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "meetpilot-audio",
+    name: "sottova-audio",
     platforms: [.macOS(.v13)],
     targets: [
-        .executableTarget(name: "meetpilot-audio", path: "Sources/meetpilot-audio")
+        .executableTarget(name: "sottova-audio", path: "Sources/sottova-audio")
     ]
 )
