@@ -131,5 +131,7 @@ class DeepgramSTT:
                 url, additional_headers={"Authorization": f"Token {self.api_key}"}, max_size=2**22
             )
         except Exception as exc:
-            raise ProviderError(f"deepgram: não conectou ({type(exc).__name__})") from exc
+            from ..diagnostics import describe_error
+
+            raise ProviderError(f"deepgram: não conectou: {describe_error(exc)}") from exc
         return DeepgramStream(ws)

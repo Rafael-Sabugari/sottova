@@ -104,7 +104,13 @@ class LiveSession:
             try:
                 stream = await self.services.stt.open(self.config.stt_language)
             except ProviderError as exc:
-                await self.send({"type": "error", "message": f"Transcrição indisponível: {exc}"})
+                await self.send(
+                    {
+                        "type": "error",
+                        "message": f"Transcrição indisponível ({speaker}): {exc}. "
+                        "Em Configuração, use “Testar conexões” para ver o motivo.",
+                    }
+                )
                 continue
             self._streams[speaker] = stream
             self._spawn(self._consume(speaker, stream))

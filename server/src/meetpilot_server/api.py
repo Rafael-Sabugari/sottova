@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import __version__, feedback, meeting_chat
+from . import __version__, diagnostics, feedback, meeting_chat
 from .fast_tasks import assistant_stream
 from .prompts.builder import default_style
 from .prompts.modes import MODES, submodes_for
@@ -91,6 +91,10 @@ def create_app(services: Services) -> FastAPI:
     @app.get("/config", dependencies=[Depends(auth)])
     async def config() -> dict[str, Any]:
         return {**services.settings.redacted(), "stt": services.stt.name, "embeddings": bool(services.memory.embedder)}
+
+    @app.get("/diagnostico", dependencies=[Depends(auth)])
+    async def diagnostico() -> dict[str, Any]:
+        return await diagnostics.run()
 
     @app.get("/modos", dependencies=[Depends(auth)])
     async def modos() -> dict[str, Any]:

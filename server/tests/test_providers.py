@@ -62,3 +62,29 @@ def test_parent_watch_detects_dead_process() -> None:
     p = subprocess.Popen(["true"])
     p.wait()
     assert not parent_alive(p.pid)
+
+
+def test_describe_error_and_proxy_redaction(monkeypatch: object) -> None:
+    import socket
+    import urllib.request
+
+    from meetpilot_server.diagnostics import describe_error, system_proxies
+
+    msg = describe_error(socket.gaierror(8, "nodename nor servname provided, or not known"))
+    assert msg.startswith("DNS não resolveu") and "nodename" in msg
+    assert describe_error(TimeoutError()) == "tempo esgotado"
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {"https": "http://user:segredo@proxy:8080"})  # type: ignore[attr-defined]
+    assert system_proxies() == {"https": "http://***@proxy:8080"}
+
+
+async def test_diagnostics_reports_dns_failure(monkeypatch: object) -> None:
+    import socket
+
+    from meetpilot_server import diagnostics
+
+    def fail(*a: object, **k: object) -> None:
+        raise socket.gaierror(8, "nodename nor servname provided")
+
+    monkeypatch.setattr(socket, "getaddrinfo", fail)  # type: ignore[attr-defined]
+    out = await diagnostics._dns("api.deepgram.com")
+    assert out["ok"] is False and "DNS" in out["erro"]

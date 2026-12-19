@@ -612,6 +612,84 @@ function Row({ label, value, ok }: { label: string; value: string; ok?: boolean 
   );
 }
 
+interface Check {
+  ok: boolean;
+  erro?: string;
+  status?: number;
+  ms?: number;
+  enderecos?: string[];
+}
+interface Diagnostico {
+  proxy: Record<string, string> | null;
+  deepgram: { host: string; dns: Check; https: Check };
+  anthropic: { host: string; dns: Check; https: Check };
+}
+
+function ConnectionTest() {
+  const [result, setResult] = useState<Diagnostico | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run() {
+    setBusy(true);
+    setError(null);
+    try {
+      setResult(await api<Diagnostico>("/diagnostico"));
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const line = (label: string, c: Check) => (
+    <span className={cn(c.ok ? "text-foreground" : "text-destructive")}>
+      {label}: {c.ok ? `ok${c.ms !== undefined ? ` (${c.ms} ms)` : ""}` : c.erro}
+    </span>
+  );
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center gap-3">
+        <h3 className="text-base font-semibold">Conexões</h3>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => void run()}>
+          {busy ? "Testando…" : "Testar conexões"}
+        </Button>
+      </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      {result && (
+        <div className="space-y-2 text-sm">
+          {(["deepgram", "anthropic"] as const).map((k) => (
+            <div key={k} className="grid grid-cols-[10rem_1fr] gap-x-4">
+              <span className="font-medium">
+                {k === "deepgram" ? "Transcrição (Deepgram)" : "Respostas (Anthropic)"}
+              </span>
+              <span className="flex flex-col">
+                {line("Endereço (DNS)", result[k].dns)}
+                {line("Conexão (HTTPS)", result[k].https)}
+              </span>
+            </div>
+          ))}
+          <p className="text-xs text-muted-foreground">
+            Proxy em uso:{" "}
+            {result.proxy
+              ? Object.entries(result.proxy)
+                  .map(([k, v]) => `${k}=${v}`)
+                  .join(", ")
+              : "nenhum"}
+          </p>
+          {(!result.deepgram.dns.ok || !result.anthropic.dns.ok) && (
+            <p className="max-w-[68ch] text-xs text-muted-foreground">
+              Se o endereço não resolve mas a internet funciona, o mais comum é VPN, proxy da empresa ou um
+              filtro de segurança bloqueando o Sottova. Teste fora da VPN ou libere o app no filtro.
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Settings() {
   const [cfg, setCfg] = useState<ServerConfig | null>(null);
   const [style, setStyle] = useState("");
@@ -659,6 +737,7 @@ function Settings() {
           <Row label="Pasta de dados" value={cfg.data_dir} />
         </dl>
       )}
+      <ConnectionTest />
       <section className="space-y-2">
         <h3 className="text-base font-semibold">Compartilhamento de tela</h3>
         <p className="max-w-[68ch] text-sm leading-relaxed">
