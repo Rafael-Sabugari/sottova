@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { EyeOff, Mic, Pause, Play, Sparkles, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -65,8 +65,15 @@ export function Overlay({ startRequest }: OverlayProps = {}) {
   }, [live.start]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const active = state.status === "ouvindo" || state.status === "pausado";
-  const latest = state.cards.at(-1);
-  const older = state.cards.slice(0, -1).reverse();
+  // A mais nova fica no topo; as anteriores descem e continuam à vista.
+  const feed = [...state.cards].reverse();
+  const latest = feed[0];
+
+  const liveScroll = useRef<HTMLDivElement>(null);
+  const cardCount = state.cards.length;
+  useEffect(() => {
+    if (cardCount > 0) liveScroll.current?.scrollTo({ top: 0, behavior: "smooth" });
+  }, [cardCount]);
   const noAudio = state.status === "ouvindo" && state.audioOk === false;
 
   async function saveMemory() {
@@ -181,7 +188,7 @@ export function Overlay({ startRequest }: OverlayProps = {}) {
         </TabsContent>
 
         <TabsContent value="aovivo" className="flex min-h-0 flex-col">
-          <div className="scroll-thin min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
+          <div ref={liveScroll} className="scroll-thin min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
             {state.errors.map((e) => (
               <div
                 key={e}
@@ -241,29 +248,17 @@ export function Overlay({ startRequest }: OverlayProps = {}) {
               </section>
             )}
 
-            {latest && (
-              <AnswerCardView
-                card={latest}
-                prominent
-                onRate={(r) => latest.answerId && void live.rate(latest.id, latest.answerId, r)}
-              />
-            )}
-
-            {older.length > 0 && (
-              <details className="group">
-                <summary className="cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground">
-                  Respostas anteriores ({older.length})
-                </summary>
-                <div className="mt-2 space-y-2">
-                  {older.map((c) => (
-                    <AnswerCardView
-                      key={c.id}
-                      card={c}
-                      onRate={(r) => c.answerId && void live.rate(c.id, c.answerId, r)}
-                    />
-                  ))}
-                </div>
-              </details>
+            {feed.length > 0 && (
+              <div className="space-y-2">
+                {feed.map((c, i) => (
+                  <AnswerCardView
+                    key={c.id}
+                    card={c}
+                    prominent={i === 0}
+                    onRate={(r) => c.answerId && void live.rate(c.id, c.answerId, r)}
+                  />
+                ))}
+              </div>
             )}
 
             {state.lines.length > 0 && (
