@@ -30,7 +30,7 @@ fn build_stream(device: &cpal::Device, channel: u8, tx: FrameSender) -> anyhow::
     let channels = config.channels() as usize;
     let mut rs = Resampler::new(rate, channels);
     let err = |e| log::warn!("erro no fluxo de áudio: {e}");
-    let stream_cfg: cpal::StreamConfig = config.clone().into();
+    let stream_cfg: cpal::StreamConfig = config.into();
     let stream = match config.sample_format() {
         SampleFormat::F32 => device.build_input_stream(
             stream_cfg,
