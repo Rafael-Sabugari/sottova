@@ -14,7 +14,6 @@
 pub mod helper_protocol;
 pub mod resample;
 
-#[cfg(not(target_os = "macos"))]
 mod cpal_backend;
 #[cfg(target_os = "macos")]
 mod macos;
@@ -48,6 +47,11 @@ pub trait CaptureBackend: Send {
 pub fn default_backend() -> Box<dyn CaptureBackend> {
     #[cfg(target_os = "macos")]
     {
+        // macOS 14.6+: process tap do CoreAudio (só a permissão de áudio do sistema).
+        // Antes disso: helper Swift com ScreenCaptureKit (permissão de gravar a tela).
+        if macos::use_process_tap() {
+            return Box::new(cpal_backend::CpalBackend::default());
+        }
         Box::new(macos::SwiftHelper::default())
     }
     #[cfg(not(target_os = "macos"))]

@@ -230,7 +230,7 @@ export function NewMeetingPage({ health }: { health: Health }) {
                 <li className="flex gap-2 text-muted-foreground">
                   <Info className="mt-0.5 size-3.5 shrink-0" />
                   <span>
-                    Na primeira vez, o macOS pede a permissão de gravação de tela para ouvir o áudio.
+                    Na primeira vez, o macOS pede para o Sottova gravar o áudio do sistema e usar o microfone.
                   </span>
                 </li>
                 <li className="flex gap-2 text-muted-foreground">

@@ -4,6 +4,8 @@
 <dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>O Sottova usa o microfone para transcrever o que você fala na reunião, só quando você inicia a captura.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>O Sottova grava o áudio do sistema (o que os outros falam na chamada), só quando você inicia a captura. A tela não é gravada.</string>
   <key>NSScreenCaptureUsageDescription</key>
   <string>O Sottova captura o áudio do sistema (o que os outros falam na chamada), só quando você inicia a captura. A tela não é gravada.</string>
 </dict>

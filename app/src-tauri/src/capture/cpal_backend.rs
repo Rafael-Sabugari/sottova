@@ -1,7 +1,9 @@
-//! Windows (WASAPI) e Linux via cpal.
+//! Captura via cpal: macOS 14.6+, Windows e Linux.
 //!
-//! No Windows, abrir um fluxo de ENTRADA no dispositivo de SAÍDA padrão faz o
-//! cpal usar WASAPI loopback: é assim que se ouve o áudio da chamada.
+//! Abrir um fluxo de ENTRADA no dispositivo de SAÍDA padrão faz o cpal gravar o que
+//! sai nos alto-falantes: no Windows com WASAPI loopback e no macOS 14.6+ com um
+//! "process tap" do CoreAudio. É assim que se ouve o áudio da chamada. No macOS isso
+//! só pede a permissão "Gravação de Áudio do Sistema" (uma vez), e não a de gravar a tela.
 //! No Linux procura um dispositivo "monitor" (PulseAudio/PipeWire); se não houver,
 //! fica só com o microfone.
 
@@ -24,14 +26,14 @@ fn build_stream(device: &cpal::Device, channel: u8, tx: FrameSender) -> anyhow::
     let config = device
         .default_input_config()
         .or_else(|_| device.default_output_config())?;
-    let rate = config.sample_rate().0;
+    let rate = config.sample_rate();
     let channels = config.channels() as usize;
     let mut rs = Resampler::new(rate, channels);
     let err = |e| log::warn!("erro no fluxo de áudio: {e}");
     let stream_cfg: cpal::StreamConfig = config.clone().into();
     let stream = match config.sample_format() {
         SampleFormat::F32 => device.build_input_stream(
-            &stream_cfg,
+            stream_cfg,
             move |data: &[f32], _| {
                 for f in rs.push(data) {
                     let _ = tx.send(tag(channel, &f));
@@ -41,7 +43,7 @@ fn build_stream(device: &cpal::Device, channel: u8, tx: FrameSender) -> anyhow::
             None,
         )?,
         SampleFormat::I16 => device.build_input_stream(
-            &stream_cfg,
+            stream_cfg,
             move |data: &[i16], _| {
                 let floats: Vec<f32> = data.iter().map(|s| *s as f32 / i16::MAX as f32).collect();
                 for f in rs.push(&floats) {
@@ -58,12 +60,12 @@ fn build_stream(device: &cpal::Device, channel: u8, tx: FrameSender) -> anyhow::
 }
 
 fn system_device(host: &cpal::Host) -> Option<cpal::Device> {
-    if cfg!(windows) {
+    if cfg!(any(windows, target_os = "macos")) {
         return host.default_output_device();
     }
     host.input_devices().ok()?.find(|d| {
-        d.name()
-            .map(|n| n.to_lowercase().contains("monitor"))
+        d.description()
+            .map(|n| n.name().to_lowercase().contains("monitor"))
             .unwrap_or(false)
     })
 }
@@ -72,6 +74,8 @@ impl CaptureBackend for CpalBackend {
     fn name(&self) -> &'static str {
         if cfg!(windows) {
             "wasapi"
+        } else if cfg!(target_os = "macos") {
+            "coreaudio-tap"
         } else {
             "cpal"
         }

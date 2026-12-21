@@ -11,6 +11,32 @@ use std::thread::JoinHandle;
 use super::helper_protocol::pump;
 use super::{CaptureBackend, FrameSender, Sources};
 
+/// Versão do macOS (maior, menor) lida do sistema.
+fn macos_version() -> Option<(u32, u32)> {
+    let out = Command::new("/usr/sbin/sysctl")
+        .args(["-n", "kern.osproductversion"])
+        .output()
+        .ok()?;
+    parse_version(&String::from_utf8_lossy(&out.stdout))
+}
+
+pub(crate) fn parse_version(v: &str) -> Option<(u32, u32)> {
+    let mut it = v.trim().split('.');
+    let major = it.next()?.parse().ok()?;
+    let minor = it.next().unwrap_or("0").parse().ok()?;
+    Some((major, minor))
+}
+
+/// Usa o process tap no macOS 14.6+. SOTTOVA_MACOS_AUDIO=sck força o helper antigo, =tap força o tap.
+pub fn use_process_tap() -> bool {
+    match std::env::var("SOTTOVA_MACOS_AUDIO").as_deref() {
+        Ok("sck") => return false,
+        Ok("tap") => return true,
+        _ => {}
+    }
+    macos_version().is_some_and(|v| v >= (14, 6))
+}
+
 #[derive(Default)]
 pub struct SwiftHelper {
     child: Option<Child>,
