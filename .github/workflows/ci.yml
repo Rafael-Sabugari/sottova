@@ -83,9 +83,34 @@ jobs:
         run: ./server/build_sidecar.sh
       - run: npm ci
         working-directory: app
-      - name: Build do app (sem assinatura)
+      - name: Certificado de assinatura fixo (o macOS lembra as permissões entre versões)
+        env:
+          P12: ${{ secrets.SOTTOVA_SIGN_P12 }}
+          P12_PASSWORD: ${{ secrets.SOTTOVA_SIGN_PASSWORD }}
+        run: |
+          if [ -z "$P12" ]; then echo "sem certificado: assinatura ad-hoc"; exit 0; fi
+          KC="$RUNNER_TEMP/sottova.keychain-db"; KCPW=$(openssl rand -hex 16)
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/sign.p12"
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          security import "$RUNNER_TEMP/sign.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPW" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          openssl pkcs12 -in "$RUNNER_TEMP/sign.p12" -nokeys -passin pass:"$P12_PASSWORD" -legacy 2>/dev/null > "$RUNNER_TEMP/cert.pem" \
+            || openssl pkcs12 -in "$RUNNER_TEMP/sign.p12" -nokeys -passin pass:"$P12_PASSWORD" > "$RUNNER_TEMP/cert.pem"
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$RUNNER_TEMP/cert.pem"
+          rm -f "$RUNNER_TEMP/sign.p12"
+          security find-identity -v -p codesigning "$KC"
+          echo "APPLE_SIGNING_IDENTITY=Sottova Local Signing" >> "$GITHUB_ENV"
+      - name: Build do app
         run: npx tauri build --bundles app,dmg
         working-directory: app
+      - name: Assinatura do app
+        run: |
+          APP=app/src-tauri/target/release/bundle/macos/Sottova.app
+          codesign -dv "$APP" 2>&1 | grep -E "Authority|Signature|Identifier" || true
+          codesign -d -r- "$APP" 2>&1 | tail -1
       - name: Teste do servidor dentro do app assinado
         run: |
           APP=app/src-tauri/target/release/bundle/macos/Sottova.app
