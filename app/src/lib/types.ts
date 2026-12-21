@@ -54,6 +54,8 @@ export type ServerEvent =
     }
   | { type: "answer_translation"; id: string; text: string }
   | ({ type: "panel" } & PanelData)
+  | { type: "audio_status"; ok: boolean }
+  | { type: "stt_status"; speaker: Speaker; state: "reconectando" | "ok"; detail: string }
   | { type: "error"; message: string; id?: string };
 
 export interface TranscriptLine {
@@ -84,6 +86,8 @@ export interface AnswerCard {
 export type Status = "parado" | "conectando" | "ouvindo" | "pausado" | "encerrando" | "encerrado";
 
 export interface LiveState {
+  /** Canais de transcrição reconectando agora ("Eles", "Você"). */
+  reconnecting?: Speaker[];
   status: Status;
   meetingId?: string;
   stt?: string;

@@ -115,6 +115,12 @@ export function liveReducer(state: LiveState, action: LiveAction): LiveState {
     }
     case "answer_translation":
       return { ...state, cards: updateCard(state.cards, ev.id, (c) => ({ ...c, translation: ev.text })) };
+    case "audio_status":
+      return { ...state, audioOk: ev.ok };
+    case "stt_status": {
+      const others = (state.reconnecting ?? []).filter((s) => s !== ev.speaker);
+      return { ...state, reconnecting: ev.state === "reconectando" ? [...others, ev.speaker] : others };
+    }
     case "error":
       if (ev.id) {
         return {

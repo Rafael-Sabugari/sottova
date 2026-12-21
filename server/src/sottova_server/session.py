@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import functools
 import logging
 import re
 import time
@@ -29,16 +30,18 @@ from .fast_tasks import confirm_question, meeting_summary, rolling_summary, summ
 from .live.cleanup import clean_segment
 from .live.extensoes import has_question_signal
 from .live.questions import extract_question, is_small_talk_only
+from .live.stt_channel import SpeakerChannel
 from .live.turn import CompletedTurn, TurnBuffer
 from .panel import update_panel
 from .prompts.builder import PromptInput
 from .prompts.modes import mode_spec, submode
-from .providers.base import ProviderError, STTEvent, STTStream
+from .providers.base import ProviderError, STTEvent
 from .services import Services
 
 log = logging.getLogger("sottova.session")
 
 SPEAKERS = ("Eles", "Você")
+AUDIO_GAP_S = 8.0  # sem nenhum quadro de áudio por este tempo = a captura travou
 SUMMARY_BATCH = 8
 PANEL_MIN_INTERVAL = 15.0
 PANEL_MIN_NEW_SEGMENTS = 2
@@ -79,7 +82,7 @@ class LiveSession:
     summarized_upto: int = 0
     paused: bool = False
     questions: list[str] = field(default_factory=list)
-    _streams: dict[str, STTStream] = field(default_factory=dict)
+    _channels: dict[str, SpeakerChannel] = field(default_factory=dict)
     _tasks: set[asyncio.Task[Any]] = field(default_factory=set)
     _turn: TurnBuffer = field(default_factory=TurnBuffer)
     _wavs: dict[str, wave.Wave_write] = field(default_factory=dict)
@@ -92,6 +95,8 @@ class LiveSession:
     _panel_last: float = -1e9
     _panel_new: int = 0
     _clock: Callable[[], float] = time.monotonic
+    _last_audio: float | None = None
+    _audio_gap_warned: bool = False
 
     # ---- ciclo de vida ----------------------------------------------------------------------
     async def start(self) -> str:
@@ -101,8 +106,15 @@ class LiveSession:
         )
         self._t0 = time.time()
         for speaker in SPEAKERS:
+            channel = SpeakerChannel(
+                speaker,
+                self.services.stt,
+                self.config.stt_language,
+                on_event=functools.partial(self._handle, speaker),
+                on_status=functools.partial(self._stt_status, speaker),
+            )
             try:
-                stream = await self.services.stt.open(self.config.stt_language)
+                await channel.open()
             except ProviderError as exc:
                 await self.send(
                     {
@@ -112,8 +124,7 @@ class LiveSession:
                     }
                 )
                 continue
-            self._streams[speaker] = stream
-            self._spawn(self._consume(speaker, stream))
+            self._channels[speaker] = channel
         if self.services.settings.store_raw_audio:
             self._open_wavs()
         self._ticker_task = self._spawn(self._ticker())
@@ -139,9 +150,9 @@ class LiveSession:
         done = self._turn.flush(self._clock())
         if done:
             await self._on_turn(done)
-        for stream in self._streams.values():
+        for channel in self._channels.values():
             with contextlib.suppress(Exception):
-                await stream.close()
+                await channel.close()
         await asyncio.sleep(0)
         for w in self._wavs.values():
             w.close()
@@ -159,40 +170,54 @@ class LiveSession:
                 )
             except ProviderError as exc:
                 await self.send({"type": "error", "message": f"Resumo indisponível: {exc}"})
-        self.services.db.end_meeting(self.meeting_id, summary_to_markdown(summary) if summary else None)
+        if not self.segments and not self.questions:
+            # nada foi dito nem perguntado: não deixa uma reunião vazia no histórico
+            self.services.db.delete_meeting(self.meeting_id)
+        else:
+            self.services.db.end_meeting(self.meeting_id, summary_to_markdown(summary) if summary else None)
         for t in list(self._tasks):
             t.cancel()
         return summary
 
     # ---- entrada --------------------------------------------------------------------------
     async def feed_audio(self, speaker: str, pcm: bytes) -> None:
-        if self.paused or speaker not in self._streams:
+        if self.paused or speaker not in self._channels:
             return
+        self._last_audio = self._clock()
+        if self._audio_gap_warned:
+            self._audio_gap_warned = False
+            await self.send({"type": "audio_status", "ok": True})
         if speaker in self._wavs:
             self._wavs[speaker].writeframes(pcm)
-        try:
-            await self._streams[speaker].send(pcm)
-        except Exception as exc:  # noqa: BLE001
-            log.warning("falha ao enviar áudio: %s", type(exc).__name__)
+        self._channels[speaker].feed(pcm)
 
     async def inject(self, speaker: str, text: str, final: bool = True) -> None:
         """Transcrição injetada (testes, demonstração, colar uma pergunta)."""
         kind = "final" if final else "interim"
         await self._handle(speaker, STTEvent(kind, text))  # type: ignore[arg-type]
 
-    async def _consume(self, speaker: str, stream: STTStream) -> None:
-        async for event in stream.events():
-            try:
-                await self._handle(speaker, event)
-            except Exception:  # noqa: BLE001 - um evento ruim não derruba a sessão
-                log.exception("erro tratando evento de transcrição")
+    async def _stt_status(self, speaker: str, state: str, why: str) -> None:
+        await self.send({"type": "stt_status", "speaker": speaker, "state": state, "detail": why})
 
     async def _ticker(self) -> None:
         while True:
             await asyncio.sleep(0.1)
-            done = self._turn.tick(self._clock())
+            now = self._clock()
+            done = self._turn.tick(now)
             if done:
                 self._spawn(self._on_turn(done))
+            if self.paused:
+                self._last_audio = None  # ao continuar, conta de novo
+            # a captura parou de mandar áudio (sem pausa): avisa uma vez por intervalo
+            if (
+                not self.paused
+                and self._last_audio is not None
+                and not self._audio_gap_warned
+                and now - self._last_audio > AUDIO_GAP_S
+            ):
+                self._audio_gap_warned = True
+                log.warning("nenhum áudio da captura há %.0f s", now - self._last_audio)
+                await self.send({"type": "audio_status", "ok": False})
 
     # ---- transcrição ----------------------------------------------------------------------
     async def _handle(self, speaker: str, event: STTEvent) -> None:

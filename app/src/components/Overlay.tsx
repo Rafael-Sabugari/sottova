@@ -52,6 +52,12 @@ export function Overlay({ startRequest }: OverlayProps = {}) {
     const offs = [
       listen<MeetingConfig>("meeting:start", (e) => {
         setTab("aovivo");
+        // já tem uma reunião rodando: não abre outra por cima (nem cria outra no histórico)
+        if (activeRef.current) {
+          setNotice("Já tem uma reunião em andamento. Pare esta antes de começar outra.");
+          return;
+        }
+        setNotice("");
         setSaved(false);
         setMode(e.payload.mode);
         void live.start(e.payload);
@@ -64,7 +70,10 @@ export function Overlay({ startRequest }: OverlayProps = {}) {
     return () => offs.forEach((p) => void p.then((off) => off()));
   }, [live.start]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const active = state.status === "ouvindo" || state.status === "pausado";
+  const active = state.status === "ouvindo" || state.status === "pausado" || state.status === "conectando";
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const [notice, setNotice] = useState("");
   // A mais nova fica no topo; as anteriores descem e continuam à vista.
   const feed = [...state.cards].reverse();
   const latest = feed[0];
@@ -197,6 +206,19 @@ export function Overlay({ startRequest }: OverlayProps = {}) {
                 {e}
               </div>
             ))}
+
+            {notice && active && (
+              <div className="rounded-md border border-caution/30 bg-caution/5 px-3 py-2 text-xs text-caution">
+                {notice}
+              </div>
+            )}
+
+            {(state.reconnecting ?? []).length > 0 && (
+              <div className="rounded-md border border-caution/30 bg-caution/5 px-3 py-2 text-xs text-caution">
+                Transcrição reconectando ({state.reconnecting?.join(" e ")})… o áudio desses segundos pode
+                faltar.
+              </div>
+            )}
 
             {active && !shareTipSeen && (
               <div className="flex gap-2 rounded-md border bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground">

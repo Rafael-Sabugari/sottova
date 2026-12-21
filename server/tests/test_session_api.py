@@ -260,3 +260,21 @@ def test_api_delete_meetings(services: Services) -> None:
     assert [r["title"] for r in c.get("/reunioes", headers=H).json()] == ["B"]
     assert c.delete("/reunioes", headers=H).json()["apagadas"] == 1
     assert c.get("/reunioes", headers=H).json() == []
+
+
+async def test_empty_meeting_is_not_kept(services: Services) -> None:
+    s, _, _ = await _session(services)
+    mid = s.meeting_id
+    await s.stop()
+    assert services.db.get_meeting(mid) is None
+
+
+async def test_audio_gap_is_reported(services: Services) -> None:
+    s, events, clock = await _session(services)
+    await s.feed_audio("Eles", b"\0\0" * 320)
+    clock.t += 10
+    await asyncio.sleep(0.25)
+    assert {"type": "audio_status", "ok": False} in events
+    await s.feed_audio("Eles", b"\0\0" * 320)
+    assert {"type": "audio_status", "ok": True} in events
+    await s.stop(summarize=False)
