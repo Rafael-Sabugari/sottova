@@ -39,7 +39,7 @@ export function NewMeetingPage({ health }: { health: Health }) {
     submode: "geral",
     language: "pt",
     stt_language: "multi",
-    translate_to: null,
+    translate_to: "pt",
     title: "",
     documents: "",
     panel: true,
@@ -193,7 +193,10 @@ export function NewMeetingPage({ health }: { health: Health }) {
                     ))}
                   </NativeSelect>
                 </OptionRow>
-                <OptionRow label="Traduzir transcrição e respostas">
+                <OptionRow
+                  label="Traduzir a conversa para"
+                  hint="O que os outros falam e as respostas, quando estiverem em outro idioma"
+                >
                   <NativeSelect
                     size="sm"
                     value={config.translate_to ?? ""}

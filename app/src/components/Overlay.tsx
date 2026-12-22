@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { isTauri, native } from "../lib/native";
 import { api } from "../lib/server";
-import type { MeetingConfig } from "../lib/types";
+import type { MeetingConfig, TranscriptLine } from "../lib/types";
 import { useLive } from "../lib/useLive";
 import { AnswerCardView } from "./AnswerCardView";
 import { Assistant } from "./Assistant";
@@ -197,6 +197,7 @@ export function Overlay({ startRequest }: OverlayProps = {}) {
         </TabsContent>
 
         <TabsContent value="aovivo" className="flex min-h-0 flex-col">
+          {active && <TheySaid lines={state.lines} />}
           <div ref={liveScroll} className="scroll-thin min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
             {state.errors.map((e) => (
               <div
@@ -392,6 +393,29 @@ function IconBtn({
     >
       {children}
     </button>
+  );
+}
+
+/** Fixo no topo: as últimas falas do outro lado, já traduzidas, com o original embaixo. */
+function TheySaid({ lines }: { lines: TranscriptLine[] }) {
+  const recent = lines.filter((l) => l.speaker === "Eles" && l.translation).slice(-2);
+  if (recent.length === 0) return null;
+  return (
+    <section
+      aria-label="O que eles disseram, traduzido"
+      aria-live="polite"
+      className="scroll-thin max-h-32 shrink-0 space-y-1.5 overflow-y-auto border-b bg-card px-3 py-2"
+    >
+      {recent.map((l, i) => (
+        <div key={l.key} className={cn("leading-relaxed", i < recent.length - 1 && "opacity-60")}>
+          <p className="text-[13px]">
+            <span className="text-faint">Eles · </span>
+            {l.translation}
+          </p>
+          <p className="text-[11px] text-muted-foreground">{l.text}</p>
+        </div>
+      ))}
+    </section>
   );
 }
 

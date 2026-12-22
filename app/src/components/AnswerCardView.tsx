@@ -18,6 +18,9 @@ export function AnswerCardView({ card, prominent, onRate }: Props) {
       <p className="border-b px-3 py-2 text-xs leading-relaxed text-muted-foreground">
         <span className="text-faint">{card.direct ? "Você pediu" : "Pergunta"} · </span>
         {card.question}
+        {card.questionTranslation && (
+          <span className="mt-0.5 block text-[13px] text-foreground">{card.questionTranslation}</span>
+        )}
       </p>
 
       <div className={cn("border-l-2 px-3 py-2.5", card.error ? "border-destructive" : "border-primary")}>

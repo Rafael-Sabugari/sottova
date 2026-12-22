@@ -38,6 +38,7 @@ export type ServerEvent =
   | { type: "dropped"; speaker: Speaker; reason: string }
   | { type: "translation"; segment_id: number; text: string }
   | { type: "question"; id: string; text: string; direct?: boolean }
+  | { type: "question_translation"; id: string; text: string }
   | { type: "answer_delta"; id: string; text: string }
   | { type: "answer_reset"; id: string }
   | {
@@ -70,6 +71,7 @@ export interface TranscriptLine {
 export interface AnswerCard {
   id: string;
   question: string;
+  questionTranslation?: string;
   direct: boolean;
   text: string;
   done: boolean;

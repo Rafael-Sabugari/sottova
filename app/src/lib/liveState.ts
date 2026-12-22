@@ -100,6 +100,11 @@ export function liveReducer(state: LiveState, action: LiveAction): LiveState {
       };
       return { ...state, cards: [...state.cards, card].slice(-30) };
     }
+    case "question_translation":
+      return {
+        ...state,
+        cards: updateCard(state.cards, ev.id, (c) => ({ ...c, questionTranslation: ev.text })),
+      };
     case "answer_delta":
       return { ...state, cards: updateCard(state.cards, ev.id, (c) => ({ ...c, text: c.text + ev.text })) };
     case "answer_reset":

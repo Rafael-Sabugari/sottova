@@ -278,3 +278,26 @@ async def test_audio_gap_is_reported(services: Services) -> None:
     await s.feed_audio("Eles", b"\0\0" * 320)
     assert {"type": "audio_status", "ok": True} in events
     await s.stop(summarize=False)
+
+
+async def test_translates_other_side_even_when_answers_use_same_language(services: Services) -> None:
+    s, events, _ = await _session(services)
+    s.config.translate_to = "pt"  # respostas em português, conversa em inglês
+    await s.inject("Eles", "What motivates you most in a Salesforce consulting role?")
+    await s.inject("Você", "Eu gosto muito de resolver problemas com o time.")
+    await _settle()
+    seg = {e["segment_id"]: e["speaker"] for e in events if e["type"] == "transcript"}
+    assert [seg[e["segment_id"]] for e in events if e["type"] == "translation"] == ["Eles"]
+    question = next(e for e in events if e["type"] == "question")
+    assert [e["id"] for e in events if e["type"] == "question_translation"] == [question["id"]]
+    await s.stop(summarize=False)
+
+
+def test_already_in_language() -> None:
+    from sottova_server.live.idioma import already_in
+
+    assert already_in("Você pode me falar do projeto que não deu certo?", "pt")
+    assert not already_in("Can you tell me about a project that failed?", "pt")
+    assert not already_in("¿Cuál es su experiencia con los clientes y por qué quiere cambiar?", "pt")
+    assert not already_in("Cuéntame de una experiencia", "pt")
+    assert not already_in("Ok.", "pt")

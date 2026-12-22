@@ -10,6 +10,15 @@ const run = (events: ServerEvent[], start: LiveState = initialLiveState) =>
   events.reduce((s, event) => liveReducer(s, { type: "server", event } as LiveAction), start);
 
 describe("liveReducer", () => {
+  it("mostra a pergunta traduzida no cartão", () => {
+    const s = run([
+      { type: "question", id: "q1", text: "What motivates you?" },
+      { type: "question_translation", id: "q1", text: "O que te motiva?" },
+    ]);
+    const { getByText } = render(<AnswerCardView card={s.cards[0]} />);
+    expect(getByText("O que te motiva?")).toBeTruthy();
+  });
+
   it("queda da conexão não deixa o overlay preso em Ouvindo", () => {
     const on = run([{ type: "started", meeting_id: "m1", stt: "x" }]);
     const off = liveReducer(on, { type: "disconnected" });

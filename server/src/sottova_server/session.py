@@ -5,6 +5,7 @@ Fala com a interface por eventos JSON (enviados pelo WebSocket):
   dropped {reason}                        trecho descartado pela limpeza
   translation {segment_id, text}
   question {id, text}
+  question_translation {id, text}
   answer_delta {id, text} / answer_reset {id} / answer_final {id, ...}
   answer_translation {id, text}
   panel {say, said, check, actions, glossary}   painel ao vivo (reuniões e audiências)
@@ -29,6 +30,7 @@ from .copilot import stream_answer
 from .fast_tasks import confirm_question, meeting_summary, rolling_summary, summary_to_markdown
 from .live.cleanup import clean_segment
 from .live.extensoes import has_question_signal
+from .live.idioma import already_in
 from .live.questions import extract_question, is_small_talk_only
 from .live.stt_channel import SpeakerChannel
 from .live.turn import CompletedTurn, TurnBuffer
@@ -248,7 +250,8 @@ class LiveSession:
         await self.send(
             {"type": "transcript", "speaker": speaker, "text": cleaned.text, "final": True, "segment_id": seg_id}
         )
-        if self.config.translate_to and self.config.translate_to != self.config.language:
+        if self.config.translate_to:
+            # vale mesmo quando as respostas já são nesse idioma: quem fala pode estar em outro
             self._spawn(self._translate_segment(seg))
         self._maybe_roll_summary()
         self._maybe_update_panel()
@@ -270,13 +273,27 @@ class LiveSession:
             if done:
                 self._spawn(self._on_turn(done))
 
-    async def _translate_segment(self, seg: Segment) -> None:
+    async def _translate(self, text: str) -> str | None:
+        """Tradução para o idioma escolhido; None se já está nele ou se falhou."""
+        target = self.config.translate_to
+        if not target or already_in(text, target):
+            return None
         try:
-            text = await self.services.translator.translate(seg.text, self.config.translate_to or "pt")
-        except ProviderError:
-            return
-        self.services.db.set_segment_translation(seg.id, text)
-        await self.send({"type": "translation", "segment_id": seg.id, "text": text})
+            out = await self.services.translator.translate(text, target)
+        except ProviderError as exc:
+            log.warning("tradução falhou: %s", exc)
+            return None
+        same = re.sub(r"\W+", "", out.lower()) == re.sub(r"\W+", "", text.lower())
+        return out if out and not same else None
+
+    async def _translate_segment(self, seg: Segment) -> None:
+        if text := await self._translate(seg.text):
+            self.services.db.set_segment_translation(seg.id, text)
+            await self.send({"type": "translation", "segment_id": seg.id, "text": text})
+
+    async def _translate_question(self, local_id: str, question: str) -> None:
+        if text := await self._translate(question):
+            await self.send({"type": "question_translation", "id": local_id, "text": text})
 
     # ---- contexto -------------------------------------------------------------------------
     def transcript_text(self, segments: list[Segment] | None = None) -> str:
@@ -387,6 +404,8 @@ class LiveSession:
         self._answer_seq += 1
         local_id = f"{self.meeting_id[:8]}-{self._answer_seq}"
         await self.send({"type": "question", "id": local_id, "text": question, "direct": direct})
+        if self.config.translate_to and not direct:
+            self._spawn(self._translate_question(local_id, question))
         started = time.monotonic()
         first_at: float | None = None
         try:
@@ -426,11 +445,8 @@ class LiveSession:
         return None
 
     async def _translate_answer(self, local_id: str, text: str) -> None:
-        try:
-            tr = await self.services.translator.translate(text, self.config.translate_to or "pt")
-        except ProviderError:
-            return
-        await self.send({"type": "answer_translation", "id": local_id, "text": tr})
+        if tr := await self._translate(text):
+            await self.send({"type": "answer_translation", "id": local_id, "text": tr})
 
 
 def _worth_confirming(text: str) -> bool:
