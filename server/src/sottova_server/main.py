@@ -77,7 +77,17 @@ def run() -> None:
     services = build_services(settings)
     app = create_app(services)
     # access_log desligado: a URL do WebSocket leva o token na query.
-    uvicorn.run(app, host="127.0.0.1", port=settings.port, log_level="info", access_log=False)
+    # Sem ping do WebSocket: é tudo no mesmo computador, e uma queda já fecha a conexão.
+    # O ping padrão (20 s + 20 s) cortava o áudio de quem demorasse a responder.
+    uvicorn.run(
+        app,
+        host="127.0.0.1",
+        port=settings.port,
+        log_level="info",
+        access_log=False,
+        ws_ping_interval=None,
+        ws_ping_timeout=None,
+    )
 
 
 if __name__ == "__main__":

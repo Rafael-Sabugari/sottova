@@ -10,6 +10,16 @@ const run = (events: ServerEvent[], start: LiveState = initialLiveState) =>
   events.reduce((s, event) => liveReducer(s, { type: "server", event } as LiveAction), start);
 
 describe("liveReducer", () => {
+  it("queda da conexão não deixa o overlay preso em Ouvindo", () => {
+    const on = run([{ type: "started", meeting_id: "m1", stt: "x" }]);
+    const off = liveReducer(on, { type: "disconnected" });
+    expect(off.status).toBe("encerrado");
+    expect(off.errors).toHaveLength(1);
+    expect(liveReducer(liveReducer(on, { type: "connecting" }), { type: "disconnected" }).status).toBe(
+      "parado",
+    );
+  });
+
   it("troca o parcial pelo final do mesmo falante", () => {
     const s = run([
       { type: "transcript", speaker: "Eles", text: "O que", final: false },

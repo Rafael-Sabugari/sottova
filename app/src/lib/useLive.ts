@@ -14,7 +14,9 @@ export function useLive() {
   }, []);
 
   const start = useCallback(async (config: MeetingConfig) => {
-    ws.current?.close();
+    const previous = ws.current;
+    ws.current = null; // o onclose da anterior não mexe mais nesta
+    previous?.close();
     dispatch({ type: "connecting" });
     resetServerInfo();
     const socket = new WebSocket(await liveSocketUrl());
@@ -36,7 +38,10 @@ export function useLive() {
       if (event.type === "stopped") socket.close();
     };
     socket.onclose = () => {
+      // o fechamento atrasado de uma reunião antiga não pode parar a captura da atual
+      if (ws.current !== socket) return;
       native.stopCapture().catch(() => undefined);
+      dispatch({ type: "disconnected" });
     };
     socket.onerror = () =>
       dispatch({ type: "server", event: { type: "error", message: "Sem conexão com o servidor local." } });

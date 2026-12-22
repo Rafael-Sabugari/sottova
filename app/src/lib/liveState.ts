@@ -14,6 +14,7 @@ export type LiveAction =
   | { type: "server"; event: ServerEvent }
   | { type: "connecting" }
   | { type: "closing" }
+  | { type: "disconnected" }
   | { type: "rate"; id: string; rating: 1 | -1 }
   | { type: "audio"; ok: boolean }
   | { type: "reset" };
@@ -49,6 +50,15 @@ export function liveReducer(state: LiveState, action: LiveAction): LiveState {
       return { ...initialLiveState, status: "conectando" };
     case "closing":
       return { ...state, status: "encerrando" };
+    case "disconnected":
+      // sem isto o overlay ficaria "Ouvindo" para sempre e não deixaria começar outra
+      if (state.status === "conectando") return { ...state, status: "parado" };
+      if (state.status === "parado" || state.status === "encerrado") return state;
+      return {
+        ...state,
+        status: "encerrado",
+        errors: [...state.errors, "A conexão com o servidor caiu e a reunião foi encerrada."].slice(-5),
+      };
     case "rate":
       return {
         ...state,
