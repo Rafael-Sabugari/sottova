@@ -398,16 +398,19 @@ function IconBtn({
 
 /** Fixo no topo: as últimas falas do outro lado, já traduzidas, com o original embaixo. */
 function TheySaid({ lines }: { lines: TranscriptLine[] }) {
-  const recent = lines.filter((l) => l.speaker === "Eles" && l.translation).slice(-2);
+  const recent = lines
+    .filter((l) => l.speaker === "Eles" && l.translation)
+    .slice(-2)
+    .reverse(); // a mais nova em cima
   if (recent.length === 0) return null;
   return (
     <section
       aria-label="O que eles disseram, traduzido"
       aria-live="polite"
-      className="scroll-thin max-h-32 shrink-0 space-y-1.5 overflow-y-auto border-b bg-card px-3 py-2"
+      className="scroll-thin max-h-36 shrink-0 space-y-1.5 overflow-y-auto border-b bg-card px-3 py-2"
     >
       {recent.map((l, i) => (
-        <div key={l.key} className={cn("leading-relaxed", i < recent.length - 1 && "opacity-60")}>
+        <div key={l.key} className={cn("leading-relaxed", i > 0 && "opacity-60")}>
           <p className="text-[13px]">
             <span className="text-faint">Eles · </span>
             {l.translation}
