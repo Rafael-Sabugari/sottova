@@ -63,7 +63,7 @@ jobs:
         working-directory: app/src-tauri
 
   build-macos:
-    runs-on: macos-latest
+    runs-on: macos-15
     needs: [servidor, app]
     permissions:
       contents: write # para publicar o .dmg na branch "builds"
